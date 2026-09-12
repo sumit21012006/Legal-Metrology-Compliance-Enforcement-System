@@ -39,7 +39,7 @@ abstract class BusinessCaseRepository {
 /// Payment capability contract. Member 6 owns Razorpay + webhook; the
 /// Flutter app only initiates and polls — never marks success itself.
 abstract class PaymentRepository {
-  /// Creates a payment order via NestJS → Razorpay.
+  /// Creates a payment order via FastAPI → Razorpay.
   Future<PaymentInitiation> initiatePayment({
     required String caseId,
     required double amount,

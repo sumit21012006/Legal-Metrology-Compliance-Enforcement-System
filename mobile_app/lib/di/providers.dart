@@ -25,7 +25,7 @@ import '../services/signature_service.dart';
 /// full enforcement + self-check flow runs on-device with no services.
 ///
 /// BACKEND INTEGRATION: flip [useMockData] to `false` (or bind it to a
-/// --dart-define) once NestJS is live. NO other file changes are required:
+/// --dart-define) to connect to the FastAPI backend. NO other file changes are required:
 /// UI → controllers → repository interfaces stay identical.
 ///
 /// A per-repository escape hatch is provided so individual capabilities can

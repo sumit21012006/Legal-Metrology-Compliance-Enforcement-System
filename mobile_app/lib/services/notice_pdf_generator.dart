@@ -661,7 +661,7 @@ class NoticePdfGenerator {
         child: pw.Image(pw.MemoryImage(imageBytes), fit: pw.BoxFit.contain),
       );
     } else if (signature != null && signature.isDigital) {
-      // 2. DocuSign Electronic Signature Box (Authentic e-signature seal)
+      // 2. DocuSign Electronic Signature Box (Authentic e-signature seal with Green Tick)
       final docusignId = signature.certificateId ?? '8E13161287M154902';
       signatureVisual = pw.Container(
         padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -677,15 +677,18 @@ class NoticePdfGenerator {
             pw.Row(
               mainAxisSize: pw.MainAxisSize.min,
               children: [
-                pw.Container(
-                  width: 5,
-                  height: 5,
-                  decoration: const pw.BoxDecoration(color: PdfColors.amber700, shape: pw.BoxShape.circle),
+                pw.SvgImage(
+                  svg: '<svg viewBox="0 0 24 24" width="10" height="10">'
+                      '<circle cx="12" cy="12" r="11" fill="#15803d"/>'
+                      '<path fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M6.5 12.5l3.5 3.5 7.5-7.5"/>'
+                      '</svg>',
+                  width: 9,
+                  height: 9,
                 ),
                 pw.SizedBox(width: 3),
                 pw.Text(
                   'DocuSigned by:',
-                  style: pw.TextStyle(fontSize: 6.5, color: PdfColors.blue900, fontStyle: pw.FontStyle.italic),
+                  style: pw.TextStyle(fontSize: 6.5, color: PdfColors.blue900, fontStyle: pw.FontStyle.italic, fontWeight: pw.FontWeight.bold),
                 ),
               ],
             ),
@@ -710,10 +713,15 @@ class NoticePdfGenerator {
     } else {
       signatureVisual = pw.Container(
         height: 25,
-        width: 130,
+        width: 140,
+        decoration: pw.BoxDecoration(
+          border: pw.Border.all(color: PdfColors.grey400, width: 0.8, style: pw.BorderStyle.dashed),
+          borderRadius: const pw.BorderRadius.all(pw.Radius.circular(2)),
+          color: PdfColors.grey50,
+        ),
         child: pw.Center(
-          child: pw.Text('[ Sealed & Signed ]',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500)),
+          child: pw.Text('[ Pending Authorised Signature ]',
+              style: pw.TextStyle(fontSize: 7, color: PdfColors.grey600, fontStyle: pw.FontStyle.italic)),
         ),
       );
     }
@@ -734,13 +742,46 @@ class NoticePdfGenerator {
             style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9)),
         pw.Text('Legal Metrology Officer (INS-MH-4021)', style: const pw.TextStyle(fontSize: 8)),
         pw.Text('Government of Maharashtra', style: const pw.TextStyle(fontSize: 7.5)),
-        pw.Text('Signed: ${DateFormat("dd/MM/yyyy, hh:mm a").format(signature?.signedAt ?? DateTime.now())} IST', style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey700)),
+        if (signature != null)
+          pw.Text('Signed: ${DateFormat("dd/MM/yyyy, hh:mm a").format(signature.signedAt)} IST', style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey700))
+        else
+          pw.Text('Status: Unsigned Draft Notice', style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.orange800, fontWeight: pw.FontWeight.bold)),
       ],
     );
   }
 
-  /// Bottom-left Security & Audit Trail Badge
+  /// Bottom-left Security & Audit Trail Badge with official Green Checkmark / Tick
   pw.Widget _buildDigitalSignatureBadge(SignatureResult? signature, String todayStr) {
+    if (signature == null) {
+      return pw.Container(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: pw.BoxDecoration(
+          color: PdfColors.orange50,
+          border: pw.Border.all(color: PdfColors.orange400, width: 0.8),
+          borderRadius: const pw.BorderRadius.all(pw.Radius.circular(3)),
+        ),
+        child: pw.Row(
+          mainAxisSize: pw.MainAxisSize.min,
+          children: [
+            pw.Container(
+              width: 7,
+              height: 7,
+              decoration: const pw.BoxDecoration(color: PdfColors.orange600, shape: pw.BoxShape.circle),
+            ),
+            pw.SizedBox(width: 5),
+            pw.Text(
+              'DRAFT COPY - PENDING STATUTORY SIGNATURE',
+              style: pw.TextStyle(fontSize: 6.5, color: PdfColors.orange900, fontWeight: pw.FontWeight.bold),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final isDocuSign = signature.isDocuSign == true;
+    final providerText = isDocuSign ? 'DocuSign eSignature Verified' : 'Legal Metrology DSC Verified';
+    final certId = signature.certificateId != null ? ' | ID: ${signature.certificateId}' : '';
+
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: pw.BoxDecoration(
@@ -750,36 +791,38 @@ class NoticePdfGenerator {
       ),
       child: pw.Row(
         mainAxisSize: pw.MainAxisSize.min,
+        crossAxisAlignment: pw.CrossAxisAlignment.center,
         children: [
-          pw.Container(
-            width: 14,
-            height: 14,
-            margin: const pw.EdgeInsets.only(right: 6),
-            decoration: const pw.BoxDecoration(
-              color: PdfColors.green700,
-              shape: pw.BoxShape.circle,
-            ),
-            child: pw.Center(
-              child: pw.Text(
-                'OK',
-                style: pw.TextStyle(
-                  fontSize: 6,
-                  color: PdfColors.white,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-            ),
+          pw.SvgImage(
+            svg: '<svg viewBox="0 0 24 24" width="18" height="18">'
+                '<circle cx="12" cy="12" r="11" fill="#15803d"/>'
+                '<path fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M6.5 12.5l3.5 3.5 7.5-7.5"/>'
+                '</svg>',
+            width: 15,
+            height: 15,
           ),
+          pw.SizedBox(width: 6),
           pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             mainAxisSize: pw.MainAxisSize.min,
             children: [
-              pw.Text(
-                'Digitally signed by ${signature?.signerName ?? "Inspector Rajesh Deshmukh"}',
-                style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.green900),
+              pw.Row(
+                mainAxisSize: pw.MainAxisSize.min,
+                children: [
+                  pw.Text(
+                    'Digitally signed by ${signature.signerName}',
+                    style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.green900),
+                  ),
+                  pw.SizedBox(width: 4),
+                  pw.Text(
+                    '[VERIFIED]',
+                    style: pw.TextStyle(fontSize: 6.5, fontWeight: pw.FontWeight.bold, color: PdfColors.green800),
+                  ),
+                ],
               ),
+              pw.SizedBox(height: 1),
               pw.Text(
-                'DocuSign / eMudhra DSC Verified | ${DateFormat("dd/MM/yyyy, hh:mm:ss a").format(signature?.signedAt ?? DateTime.now())} IST',
+                '$providerText$certId | ${DateFormat("dd/MM/yyyy, hh:mm:ss a").format(signature.signedAt)} IST',
                 style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.green800),
               ),
             ],

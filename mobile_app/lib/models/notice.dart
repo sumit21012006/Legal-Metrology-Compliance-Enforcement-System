@@ -115,6 +115,7 @@ class Notice {
     this.businessAddress,
     this.paymentStatus,
     this.digitalSignatureHash,
+    this.docusignEnvelopeId,
   });
 
   final String id;
@@ -151,6 +152,7 @@ class Notice {
   final String? businessAddress;
   final String? paymentStatus;
   final String? digitalSignatureHash;
+  final String? docusignEnvelopeId;
 
   bool get requiresAction =>
       status == NoticeStatus.issued || status == NoticeStatus.delivered;
@@ -183,6 +185,7 @@ class Notice {
     String? businessAddress,
     String? paymentStatus,
     String? digitalSignatureHash,
+    String? docusignEnvelopeId,
   }) {
     return Notice(
       id: id ?? this.id,
@@ -212,12 +215,13 @@ class Notice {
       businessAddress: businessAddress ?? this.businessAddress,
       paymentStatus: paymentStatus ?? this.paymentStatus,
       digitalSignatureHash: digitalSignatureHash ?? this.digitalSignatureHash,
+      docusignEnvelopeId: docusignEnvelopeId ?? this.docusignEnvelopeId,
     );
   }
 }
 
-/// Request body for notice generation through NestJS (which delegates to
-/// Member 4's NLP service). Flutter does not compose legal text itself.
+/// Request body for notice generation through FastAPI (backend/notice_service.py).
+/// Flutter does not compose legal text itself.
 class GenerateNoticeRequest {
   const GenerateNoticeRequest({
     required this.inspectionId,

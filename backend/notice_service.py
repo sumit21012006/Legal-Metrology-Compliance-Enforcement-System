@@ -12,7 +12,88 @@ from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image as RLImage, KeepTogether
 )
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import inch
+class GovernmentNoticeCanvas(canvas.Canvas):
+    """
+    Two-pass canvas that:
+    1. Computes total dynamic page count.
+    2. Draws authentic Government border and 'Page X of Y' footer on every page.
+    3. Draws official green-tick digital verification stamp and drawn signature on the last page.
+    """
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._saved_page_states = []
+        self.is_signed = False
+        self.signer_name = "LEGAL METROLOGY OFFICER"
+        self.sign_date = ""
+        self.signature_img = None
+
+    def showPage(self):
+        self._saved_page_states.append(dict(self.__dict__))
+        self._startPage()
+
+    def save(self):
+        num_pages = len(self._saved_page_states)
+        for state in self._saved_page_states:
+            self.__dict__.update(state)
+            self._draw_decorations(num_pages)
+            canvas.Canvas.showPage(self)
+        canvas.Canvas.save(self)
+
+    def _draw_decorations(self, total_pages: int):
+        self.saveState()
+        # Page border matching official layout (18.5pt margin from edges)
+        self.setStrokeColor(colors.black)
+        self.setLineWidth(1.0)
+        self.rect(18.5, 18.5, 595.0 - 37.0, 842.0 - 37.0)
+
+        # Footer
+        self.setFont("Times-Roman", 9)
+        self.drawString(24, 25, f"Page {self._pageNumber} of {total_pages}")
+        self.setFont("Helvetica", 7.5)
+        self.drawString(90, 25, "Note : This document is digitally signed, manual signature not required")
+
+        # Draw official green-tick stamp on the final page if signed
+        if self.is_signed and self._pageNumber == total_pages:
+            self._draw_stamp()
+            if self.signature_img and os.path.exists(self.signature_img):
+                try:
+                    self.drawImage(self.signature_img, 410, 85, width=120, height=45, preserveAspectRatio=True, mask='auto')
+                except Exception:
+                    pass
+        self.restoreState()
+
+    def _draw_stamp(self):
+        x = 365
+        y = 20
+        # Solid Green Circle
+        self.setFillColor(colors.HexColor("#15803d"))
+        self.circle(x + 12, y + 16, 9.5, stroke=0, fill=1)
+
+        # Crisp White Checkmark / Tick Path
+        self.setStrokeColor(colors.white)
+        self.setLineWidth(1.8)
+        self.setLineCap(1)
+        self.setLineJoin(1)
+        p = self.beginPath()
+        p.moveTo(x + 7.5, y + 16)
+        p.lineTo(x + 10.5, y + 12.5)
+        p.lineTo(x + 16.5, y + 19.5)
+        self.drawPath(p, stroke=1, fill=0)
+
+        # Verified Typography (comfortably fits in 576pt right margin)
+        self.setFillColor(colors.HexColor("#14532d"))
+        self.setFont("Helvetica-Bold", 6.8)
+        self.drawString(x + 26, y + 22, f"Digitally signed by {self.signer_name.upper()[:28]}")
+
+        self.setFillColor(colors.HexColor("#166534"))
+        self.setFont("Helvetica-Bold", 5.8)
+        self.drawString(x + 26, y + 13, "DocuSign / eMudhra DSC Verified")
+
+        self.setFillColor(colors.HexColor("#374151"))
+        self.setFont("Helvetica", 5.5)
+        date_str = self.sign_date or datetime.now(IST).strftime("%d/%m/%Y, %I:%M:%S %p")
+        self.drawString(x + 26, y + 5, f"{date_str} IST | Form LM-4 Compliant")
+
 
 class NoticeGenerator:
     """
@@ -54,6 +135,7 @@ class NoticeGenerator:
                         if k in cell.text:
                             cell.text = cell.text.replace(k, str(v))
 
+
     # -------------------------------------------------------------------------
     # Helper: Canvas Page Border & Official Footer
     # -------------------------------------------------------------------------
@@ -72,7 +154,7 @@ class NoticeGenerator:
         canv.drawString(90, 25, "Note : This document is digitally signed, manual signature not required")
 
         # Digital signature block & drawn signature on the last page if signed
-        if is_signed and canv._pageNumber == total_pages:
+        if is_signed and canv._pageNumber >= total_pages:
             self._draw_digital_signature_stamp(canv, signer_name or "LEGAL METROLOGY OFFICER", sign_date)
             if signature_img and os.path.exists(signature_img):
                 try:
@@ -85,28 +167,36 @@ class NoticeGenerator:
 
     def _draw_digital_signature_stamp(self, canv: canvas.Canvas, signer_name: str, sign_date: str):
         """Draws the official green-tick digital verification stamp at bottom right."""
-        x = 440
-        y = 22
-        # Green tick mark
-        canv.setFillColor(colors.HexColor("#1b7e36"))
-        p = canv.beginPath()
-        p.moveTo(x + 5, y + 14)
-        p.lineTo(x + 14, y + 4)
-        p.lineTo(x + 32, y + 26)
-        p.lineTo(x + 28, y + 28)
-        p.lineTo(x + 14, y + 10)
-        p.lineTo(x + 8, y + 16)
-        p.close()
-        canv.drawPath(p, fill=1, stroke=0)
+        x = 365
+        y = 20
+        # Solid Green Circle
+        canv.setFillColor(colors.HexColor("#15803d"))
+        canv.circle(x + 12, y + 16, 9.5, stroke=0, fill=1)
 
-        # Digital signature text
-        canv.setFillColor(colors.black)
-        canv.setFont("Helvetica-Bold", 6.5)
-        canv.drawString(x + 36, y + 22, f"Digitally signed by {signer_name.upper()}")
-        canv.setFont("Helvetica", 6.0)
-        date_str = sign_date or datetime.now(IST).strftime("%Y.%m.%d %H:%M:%S +05:30")
-        canv.drawString(x + 36, y + 12, f"Date: {date_str}")
-        canv.drawString(x + 36, y + 4, "Verified by Legal Metrology Organisation")
+        # Crisp White Checkmark / Tick Path
+        canv.setStrokeColor(colors.white)
+        canv.setLineWidth(1.8)
+        canv.setLineCap(1)
+        canv.setLineJoin(1)
+        p = canv.beginPath()
+        p.moveTo(x + 7.5, y + 16)
+        p.lineTo(x + 10.5, y + 12.5)
+        p.lineTo(x + 16.5, y + 19.5)
+        canv.drawPath(p, stroke=1, fill=0)
+
+        # Verified Typography
+        canv.setFillColor(colors.HexColor("#14532d"))
+        canv.setFont("Helvetica-Bold", 6.8)
+        canv.drawString(x + 26, y + 22, f"Digitally signed by {signer_name.upper()[:28]}")
+
+        canv.setFillColor(colors.HexColor("#166534"))
+        canv.setFont("Helvetica-Bold", 5.8)
+        canv.drawString(x + 26, y + 13, "DocuSign / eMudhra DSC Verified")
+
+        canv.setFillColor(colors.HexColor("#374151"))
+        canv.setFont("Helvetica", 5.5)
+        date_str = sign_date or datetime.now(IST).strftime("%d/%m/%Y, %I:%M:%S %p")
+        canv.drawString(x + 26, y + 5, f"{date_str} IST | Form LM-4 Compliant")
 
     # =========================================================================
     # 1. COMPOUNDING ORDER (PDF & DOCX)
@@ -294,10 +384,15 @@ class NoticeGenerator:
         story.append(Spacer(1, 25))
         story.append(Paragraph("<b>Signature of the LMO</b><br/>Legal Metrology Officer", ParagraphStyle('LMO', fontName='Helvetica-Bold', fontSize=9, alignment=2)))
 
-        def page_decorator(canv, doc):
-            self._draw_official_frame(canv, doc, total_pages=2, is_signed=is_signed, signer_name=officer_name, sign_date=stamp_str, signature_img=signature_img)
+        def make_canvas(*args, **kwargs):
+            c = GovernmentNoticeCanvas(*args, **kwargs)
+            c.is_signed = is_signed
+            c.signer_name = officer_name
+            c.sign_date = stamp_str
+            c.signature_img = signature_img
+            return c
 
-        doc_pdf.build(story, onFirstPage=page_decorator, onLaterPages=page_decorator)
+        doc_pdf.build(story, canvasmaker=make_canvas)
 
         return {
             "docx": docx_output,
@@ -441,10 +536,15 @@ class NoticeGenerator:
 
         story.append(Paragraph(f"<b>{officer_name}</b><br/>Inspector of Legal Metrology<br/>{jurisdiction}", ParagraphStyle('LMO', fontName='Helvetica-Bold', fontSize=9, alignment=2)))
 
-        def page_decorator(canv, doc):
-            self._draw_official_frame(canv, doc, total_pages=1, is_signed=is_signed, signer_name=officer_name, sign_date=stamp_str, signature_img=signature_img)
+        def make_canvas(*args, **kwargs):
+            c = GovernmentNoticeCanvas(*args, **kwargs)
+            c.is_signed = is_signed
+            c.signer_name = officer_name
+            c.sign_date = stamp_str
+            c.signature_img = signature_img
+            return c
 
-        doc_pdf.build(story, onFirstPage=page_decorator, onLaterPages=page_decorator)
+        doc_pdf.build(story, canvasmaker=make_canvas)
 
         return {
             "docx": docx_output,
@@ -562,10 +662,15 @@ class NoticeGenerator:
 
         story.append(Paragraph(f"<b>{officer_name}</b><br/>Inspector of Legal Metrology", ParagraphStyle('LMO', fontName='Helvetica-Bold', fontSize=9, alignment=2)))
 
-        def page_decorator(canv, doc):
-            self._draw_official_frame(canv, doc, total_pages=1, is_signed=is_signed, signer_name=officer_name, sign_date=stamp_str, signature_img=signature_img)
+        def make_canvas(*args, **kwargs):
+            c = GovernmentNoticeCanvas(*args, **kwargs)
+            c.is_signed = is_signed
+            c.signer_name = officer_name
+            c.sign_date = stamp_str
+            c.signature_img = signature_img
+            return c
 
-        doc_pdf.build(story, onFirstPage=page_decorator, onLaterPages=page_decorator)
+        doc_pdf.build(story, canvasmaker=make_canvas)
 
         return {
             "docx": docx_output,
@@ -692,10 +797,15 @@ class NoticeGenerator:
 
         story.append(Paragraph(f"<b>{officer_name}</b><br/>Inspector of Legal Metrology", ParagraphStyle('LMO', fontName='Helvetica-Bold', fontSize=9, alignment=2)))
 
-        def page_decorator(canv, doc):
-            self._draw_official_frame(canv, doc, total_pages=1, is_signed=is_signed, signer_name=officer_name, sign_date=stamp_str, signature_img=signature_img)
+        def make_canvas(*args, **kwargs):
+            c = GovernmentNoticeCanvas(*args, **kwargs)
+            c.is_signed = is_signed
+            c.signer_name = officer_name
+            c.sign_date = stamp_str
+            c.signature_img = signature_img
+            return c
 
-        doc_pdf.build(story, onFirstPage=page_decorator, onLaterPages=page_decorator)
+        doc_pdf.build(story, canvasmaker=make_canvas)
 
         return {
             "docx": docx_output,

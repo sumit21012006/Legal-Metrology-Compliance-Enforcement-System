@@ -1,8 +1,8 @@
 /// OCR result models — mirrors shared `ocr_results` and `extracted_fields`
-/// tables. Extraction is performed by Member 4's FastAPI service; Flutter
+/// tables. Extraction is performed by the FastAPI OCR service; Flutter
 /// only displays, allows correction, and confirms.
 ///
-/// Expected FastAPI/NestJS response shape (contract to be finalised):
+/// Expected FastAPI response shape:
 /// ```json
 /// {
 ///   "jobId": "ocr-job-123",

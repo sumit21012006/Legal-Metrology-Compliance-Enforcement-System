@@ -1,5 +1,5 @@
 /**
- * Controller API — wraps NestJS /api/v1/controller/* endpoints.
+ * Controller API — wraps FastAPI /api/v1/controller/* endpoints.
  *
  * Schema notes:
  * - Backend stats: { totalComplaints, firstOffencesCount, secondOffencesCount,

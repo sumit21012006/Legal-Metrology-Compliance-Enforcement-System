@@ -1,5 +1,5 @@
 /**
- * Notices API — wraps NestJS /api/v1/notices endpoints.
+ * Notices API — wraps FastAPI /api/v1/notices endpoints.
  *
  * Schema notes:
  * - Backend notice `type` is lowercase ('improvement', 'compounded')

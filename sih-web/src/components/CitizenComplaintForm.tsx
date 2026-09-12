@@ -394,7 +394,7 @@ export default function CitizenComplaintForm({ isDarkMode = true, onComplaintSub
                 className={`w-full ${bgInput} rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-amber-500`}
               />
 
-              {/* Business Search Dropdown (Live from NestJS Backend) */}
+              {/* Business Search Dropdown (Live from FastAPI Backend) */}
               {retailerSearch && !selectedRetailer && (
                 <div className={`absolute left-0 right-0 top-full mt-1 ${isDarkMode ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'} border rounded-lg shadow-xl z-20 max-h-48 overflow-y-auto`}>
                   {isSearching ? (

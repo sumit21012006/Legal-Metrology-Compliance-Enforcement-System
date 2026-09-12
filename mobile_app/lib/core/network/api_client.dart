@@ -61,8 +61,8 @@ final tokenStorageProvider = Provider<TokenStorage>((ref) => SecureTokenStorage(
 /// Dio-based API client with JWT bearer injection and 401 refresh-once logic.
 ///
 /// In DEMO mode the mock repositories never construct this client, so no
-/// network calls happen at all. When NestJS goes live, `apiClientProvider`
-/// is consumed by the `RealXxxRepository` implementations only.
+/// network calls happen at all. When live, `apiClientProvider`
+/// is consumed by the `RealXxxRepository` implementations talking to FastAPI.
 class ApiClient {
   ApiClient(this._tokenStorage);
 
@@ -117,8 +117,7 @@ class ApiClient {
     return dio;
   }
 
-  /// TODO(backend-integration): replace with the real Keycloak token endpoint
-  /// once Member 1 finalises OIDC configuration. Returns false in demo mode.
+  /// Attempts token refresh via FastAPI /auth/refresh endpoint. Returns false in demo mode.
   Future<bool> _tryRefresh() async {
     final refreshToken = await _tokenStorage.readRefreshToken();
     if (refreshToken == null || refreshToken.isEmpty) return false;

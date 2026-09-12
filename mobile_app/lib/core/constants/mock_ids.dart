@@ -1,8 +1,7 @@
 import 'dart:math';
 
 /// Generates realistic-looking temporary identifiers for DEMO mode only.
-///
-/// Once NestJS is live, all IDs come from PostgreSQL sequences/UUIDs —
+/// In live mode, all IDs come from the backend database —
 /// these generators exist purely so mock flows can be demonstrated.
 class MockIds {
   MockIds._();

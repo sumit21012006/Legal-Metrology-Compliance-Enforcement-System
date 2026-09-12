@@ -3,14 +3,13 @@
 SIH project: **Automation of Implementation of Legal Metrology Act, 2011**.
 
 This Flutter APK serves the **INSPECTOR** and **BUSINESS/RETAILER** roles.
-Controller and Citizen web portals are separate Next.js apps (Member 2).
-All data flows through the **NestJS** backend (Member 1) — this app NEVER
-connects to PostgreSQL directly.
+Controller and Citizen web portals are in sih-web/.
+All data flows through the unified **FastAPI** backend (`backend/server.py`).
 
 ```
-Flutter APK (this repo)  →  NestJS (Member 1)  →  PostgreSQL 16 + PostGIS
-                                  ↓
-                          FastAPI AI service (Member 4)
+Flutter APK (mobile_app)  →  FastAPI Core (backend)  →  PostgreSQL 16 / SQLite
+                                     ↓
+                             AI & Rule Engine (Groq LLaMA-3.3-70B)
 ```
 
 ## Quick start
@@ -72,7 +71,7 @@ lib/
                    business-side: self-check/cases/payment/supply-chain)
   data/
     mock_data.dart     realistic Indian seed dataset
-    mock_backend.dart  in-memory NestJS+FastAPI simulator (stateful)
+    mock_backend.dart  in-memory FastAPI backend simulator (stateful)
     mock/              Mock*Repository implementations
     real/              Real*Repository implementations (provisional routes)
   services/        camera_service.dart (permissions), signature_service.dart
@@ -93,7 +92,7 @@ lib/
 ```
 UI (screens)  →  Controllers/state  →  Repository interface
                                              ↓
-                          Mock implementation (demo)  /  Real implementation (NestJS)
+                          Mock implementation (demo)  /  Real implementation (FastAPI)
 ```
 
 UI never imports mock data or Dio directly — swap implementations freely.
@@ -107,7 +106,6 @@ UI never imports mock data or Dio directly — swap implementations freely.
 
 ## Backend integration notes
 
-- All provisional NestJS routes live in `lib/data/real/real_repositories.dart`.
-- Final endpoint names are Member 1's decision — only that file changes.
+- All real routes live in `lib/data/real/real_repositories.dart` pointing to FastAPI.
 - OCR response schema expected: job id → status polling → structured fields
   (see `lib/models/ocr_result.dart` doc comment for the expected JSON).

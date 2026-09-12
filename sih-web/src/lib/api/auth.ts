@@ -1,5 +1,5 @@
 /**
- * Auth API — wraps NestJS /api/v1/auth/* endpoints.
+ * Auth API — wraps FastAPI /api/v1/auth/* endpoints.
  */
 import { apiGet, apiPost, storeAuthToken } from '@/lib/apiClient';
 import { UserRole, AuthUser } from '@/types';
@@ -28,7 +28,7 @@ interface BackendLoginResponse {
 }
 
 /**
- * Maps the NestJS role string to our frontend UserRole type.
+ * Maps the FastAPI role string to our frontend UserRole type.
  * Backend may return 'INSPECTOR', 'BUSINESS', 'CITIZEN', 'CONTROLLER'.
  */
 function mapRole(backendRole: string, requestedRole: UserRole): UserRole {
@@ -41,7 +41,7 @@ function mapRole(backendRole: string, requestedRole: UserRole): UserRole {
 }
 
 /**
- * Login via NestJS backend.
+ * Login via FastAPI backend.
  * Returns a normalized AuthUser and stores the JWT token.
  */
 export async function loginToBackend(
@@ -49,7 +49,7 @@ export async function loginToBackend(
   password: string,
   role: UserRole
 ): Promise<AuthUser> {
-  // NestJS auth/login expects: { username, password } or { phone, password }
+  // FastAPI auth/login expects: { username, password } or { phone, password }
   const body: Record<string, string> = {
     username: identifier,
     password,
@@ -80,7 +80,7 @@ export async function loginToBackend(
 }
 
 /**
- * Register via NestJS backend.
+ * Register via FastAPI backend.
  */
 export async function registerToBackend(data: {
   name: string;

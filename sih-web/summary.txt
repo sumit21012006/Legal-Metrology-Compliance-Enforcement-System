@@ -7,9 +7,9 @@ MEMBER 4 (WEB FRONTEND) INTEGRATION READINESS & ROADMAP REPORT
 --------------------------------------------------------------------------------
 STATUS: 100% READY AND ALIGNED
 
-- Member 1 (NestJS Backend & DB Architect) has built, compiled, and deployed 
-  all required REST API endpoints at http://localhost:3000/api/v1 (Swagger docs 
-  at http://localhost:3000/api/docs).
+- Unified FastAPI Backend has built, compiled, and deployed 
+  all required REST API endpoints at http://localhost:8000/api/v1 (Swagger docs 
+  at http://localhost:8000/docs).
 - Member 5 (Legal Knowledge Base) rulebook, penalty matrix, and exemptions 
   are fully seeded into PostgreSQL.
 - Member 3 (Flutter Mobile App) uses the exact same PostgreSQL database 
@@ -18,7 +18,7 @@ STATUS: 100% READY AND ALIGNED
   (Member 4) are ready for smooth integration.
 
 --------------------------------------------------------------------------------
-2. ENDPOINT & PAYLOAD KEY MATRIX (NEXT.JS WEB <-> NESTJS BACKEND)
+2. ENDPOINT & PAYLOAD KEY MATRIX (NEXT.JS WEB <-> FASTAPI BACKEND)
 --------------------------------------------------------------------------------
 1. Authentication:
    - Endpoint: POST /api/v1/auth/login & POST /api/v1/auth/register
@@ -53,13 +53,13 @@ STATUS: 100% READY AND ALIGNED
 --------------------------------------------------------------------------------
 3. TEAMMATE INTEGRATION WORKFLOW & DATA PIPELINE
 --------------------------------------------------------------------------------
-A. Integration with Member 1 (NestJS API Gateway):
-   - Add API Base URL in .env.local: NEXT_PUBLIC_API_BASE_URL=http://localhost:3000/api/v1
+A. Integration with FastAPI API Gateway:
+   - Add API Base URL in .env.local: NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
    - Attach Authorization Bearer header for authenticated requests.
 
 B. Indirect Shared-State Integration with Member 3 (Flutter Mobile App):
    - Web App and Mobile App do not connect directly; they sync asynchronously 
-     via Member 1's PostgreSQL backend.
+     via the FastAPI PostgreSQL/SQLite backend.
    - Flow: Citizen files complaint on Web -> Appears on Inspector's Mobile App -> 
      Inspector conducts inspection & issues notice -> Controller reviews notice 
      on Web & approves compounding -> Closure reflects across all apps.
@@ -71,7 +71,7 @@ C. Legal Knowledge Base (Member 5):
 --------------------------------------------------------------------------------
 4. KEY PRE-INTEGRATION CHECKLIST
 --------------------------------------------------------------------------------
-1. Ensure CORS is enabled on NestJS (http://localhost:3000) for Next.js origin.
+1. Ensure CORS is enabled on FastAPI (http://localhost:8000) for Next.js origin.
 2. Maintain standard ID formats: INSP-2026-XXXXX, LM/2026/XXXX, NOT-XXXXXX.
 3. Handle multipart image uploads for product evidence before passing URLs.
 ================================================================================

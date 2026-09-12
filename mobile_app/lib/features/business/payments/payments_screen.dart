@@ -45,7 +45,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   }
 
   /// Polls a pending payment until backend verification completes
-  /// (simulated in demo; real implementation polls NestJS).
+  /// (simulated in demo; real implementation polls FastAPI).
   Future<void> _checkStatus(String paymentId) async {
     setState(() => _polling.add(paymentId));
     try {

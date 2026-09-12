@@ -1,5 +1,5 @@
-/// Users and roles — mirrors shared `users` / `roles` tables (Member 1 owns
-/// provisioning; inspector accounts are created by the administration/backend).
+/// Users and roles — mirrors backend user roles; inspector accounts are
+/// provisioned by the administration/backend.
 enum UserRole { inspector, business }
 
 UserRole? userRoleFromName(String? name) {

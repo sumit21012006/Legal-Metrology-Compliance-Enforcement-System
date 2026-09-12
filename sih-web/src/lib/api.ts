@@ -1,7 +1,7 @@
 /**
  * api.ts — Main API layer for sih-web.
  *
- * All functions now call the real NestJS backend at NEXT_PUBLIC_API_BASE_URL.
+ * All functions now call the real FastAPI backend at NEXT_PUBLIC_API_BASE_URL.
  * Static MOCK_* constants are kept only where backend endpoints don't exist yet
  * (documented as BACKEND BLOCKER comments).
  */
@@ -19,8 +19,7 @@ export { fetchSupplyChainLinks };
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * BACKEND BLOCKER: No GET /api/v1/controller/supply-chain-links endpoint.
- * Keeping as static mock until Member 1 adds the list endpoint.
+ * Keeping as static mock fallback.
  */
 export const MOCK_SUPPLY_CHAIN_LINKS: SupplyChainLink[] = [
   {
@@ -81,7 +80,7 @@ export async function fetchCitizenComplaints(): Promise<Complaint[]> {
 }
 
 /**
- * Submit a new citizen complaint to the NestJS backend.
+ * Submit a new citizen complaint to the FastAPI backend.
  */
 export async function submitCitizenComplaint(
   data: Partial<Complaint>
@@ -113,7 +112,7 @@ export async function submitCitizenComplaint(
 }
 
 /**
- * Fetch controller dashboard statistics from NestJS backend.
+ * Fetch controller dashboard statistics from FastAPI backend.
  */
 export async function fetchDashboardStats(): Promise<DashboardStats> {
   try {
@@ -125,7 +124,7 @@ export async function fetchDashboardStats(): Promise<DashboardStats> {
 }
 
 /**
- * Fetch compounding notices / legal notices from NestJS backend.
+ * Fetch compounding notices / legal notices from FastAPI backend.
  */
 export async function fetchCompoundingNotices(): Promise<Notice[]> {
   try {
@@ -139,7 +138,7 @@ export async function fetchCompoundingNotices(): Promise<Notice[]> {
 }
 
 /**
- * Update notice status on NestJS backend.
+ * Update notice status on FastAPI backend.
  * Used for basic status updates (not controller approval — use compoundingAction for that).
  */
 export async function updateNoticeStatus(

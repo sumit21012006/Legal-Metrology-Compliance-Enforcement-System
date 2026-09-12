@@ -1,7 +1,7 @@
 import '../models/ocr_result.dart';
 import '../models/evidence.dart';
 
-/// OCR/AI capability contract (Member 4's FastAPI, reached via NestJS).
+/// OCR/AI capability contract (FastAPI /api/v1/ocr endpoints).
 ///
 /// Designed for asynchronous pipelines: submit images → poll job status →
 /// fetch the completed structured result. The mock implementation simulates

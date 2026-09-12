@@ -2,10 +2,9 @@ import '../models/user.dart';
 
 /// Authentication capability contract.
 ///
-/// Designed to be backed by Keycloak (OIDC) through NestJS. The mock
+/// Backed by the unified FastAPI backend. The mock
 /// implementation authenticates against a seeded demo user list; the real
-/// implementation will perform OIDC authorization-code + PKCE flows via
-/// Member 1's token endpoint. UI never talks to Keycloak directly.
+/// implementation communicates with FastAPI's JWT auth endpoints.
 abstract class AuthRepository {
   /// Authenticates and returns the user with roles from the backend.
   /// Throws [UnauthorizedException] on invalid credentials.
@@ -22,7 +21,7 @@ abstract class AuthRepository {
 
   /// Business self-registration. Returns the created account's user.
   /// Inspector accounts CANNOT be created here — they are provisioned by
-  /// the administration/backend (Member 1). This method only ever yields
+  /// the administration/backend. This method only ever yields
   /// BUSINESS-role users.
   Future<User> registerBusinessAccount({
     required String username,

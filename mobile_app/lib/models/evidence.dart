@@ -41,7 +41,7 @@ class EvidenceItem {
   final PackageSide side;
   final DateTime capturedAt;
 
-  /// Backend CDN/object-store URL once uploaded (NestJS response).
+  /// Backend CDN/object-store URL once uploaded (FastAPI response).
   final String? remoteUrl;
   final bool uploaded;
 

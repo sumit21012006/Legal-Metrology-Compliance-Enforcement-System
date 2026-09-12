@@ -2,7 +2,7 @@
 /// `purchase_bill_items` and `supply_chain_relationships` tables.
 ///
 /// Flutter only SUBMITS supplier/source declarations and purchase evidence
-/// through NestJS; the backend creates supply-chain relationships (and any
+/// through FastAPI; the backend creates supply-chain relationships (and any
 /// resulting inspection requirements for suppliers). No direct Neo4j or
 /// graph-store access from this app.
 library;

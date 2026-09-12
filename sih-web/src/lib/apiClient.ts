@@ -1,5 +1,5 @@
 /**
- * Centralized HTTP API client for sih-web → NestJS backend.
+ * Centralized HTTP API client for sih-web → FastAPI backend.
  *
  * Usage:
  *   import { apiGet, apiPost, apiPatch } from '@/lib/apiClient';

@@ -220,9 +220,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loginUser = async (identifier: string, pass: string, targetRole: UserRole, rememberMe: boolean = true): Promise<void> => {
     let loggedInUser: AuthUser;
     try {
-      // Try NestJS backend first
+      // Try FastAPI backend first
       loggedInUser = await loginToBackend(identifier, pass, targetRole);
-      console.info('[auth] Logged in via NestJS backend');
+      console.info('[auth] Logged in via FastAPI backend');
     } catch (backendErr) {
       console.warn('[auth] Backend login failed, falling back to local authDb:', backendErr);
       // Fall back to local users.json / localStorage
@@ -256,11 +256,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   ): Promise<void> => {
     let createdUser: AuthUser;
     try {
-      // Try NestJS backend first
+      // Try FastAPI backend first
       createdUser = await registerToBackend(data);
       // Also register locally so next local-fallback login works
       try { authDb.register(data); } catch { /* already exists locally */ }
-      console.info('[auth] Registered via NestJS backend');
+      console.info('[auth] Registered via FastAPI backend');
     } catch (backendErr) {
       console.warn('[auth] Backend register failed, falling back to local authDb:', backendErr);
       createdUser = authDb.register(data);

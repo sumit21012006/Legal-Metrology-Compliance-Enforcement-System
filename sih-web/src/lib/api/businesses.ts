@@ -1,5 +1,5 @@
 /**
- * Businesses API — wraps NestJS /api/v1/businesses endpoint.
+ * Businesses API — wraps FastAPI /api/v1/businesses endpoint.
  *
  * Schema note: backend search param is `q`, not `search`.
  */

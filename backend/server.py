@@ -1459,6 +1459,8 @@ def format_notice_for_client(n: NoticeModel) -> Dict[str, Any]:
         "paymentStatus": (n.payment_status or "UNPAID").upper(),
         "digital_signature_hash": n.digital_signature_hash,
         "digitalSignatureHash": n.digital_signature_hash,
+        "docusign_envelope_id": n.controller_remarks if (n.controller_remarks and ("DOCUSIGN" in n.controller_remarks or len(n.controller_remarks or "") == 36)) else None,
+        "docusignEnvelopeId": n.controller_remarks if (n.controller_remarks and ("DOCUSIGN" in n.controller_remarks or len(n.controller_remarks or "") == 36)) else None,
         "sections": [
             {
                 "id": "sec-1",
@@ -2763,10 +2765,20 @@ async def issue_notice(
         try:
             if gen_res.get("pdf") and os.path.exists(gen_res["pdf"]):
                 with open(gen_res["pdf"], "rb") as f_pdf:
-                    n.digital_signature_hash = hashlib.sha256(f_pdf.read()).hexdigest()
+                    pdf_bytes = f_pdf.read()
+                    sig_res = sig_service.sign_document(
+                        document_bytes=pdf_bytes,
+                        officer_id=(n.inspection.inspector_id if n.inspection else "INSP-001"),
+                        signer_name=officer_name,
+                        signer_email=os.getenv("DOCUSIGN_SIGNER_EMAIL") or "ashish.osmanabad@gmail.com"
+                    )
+                    n.digital_signature_hash = sig_res.get("document_hash") or hashlib.sha256(pdf_bytes).hexdigest()
+                    if sig_res.get("docusign_envelope_id"):
+                        n.controller_remarks = sig_res.get("docusign_envelope_id")
             else:
                 n.digital_signature_hash = hashlib.sha256(f"NOTICE-{notice_id}-{time.time()}".encode()).hexdigest()
-        except Exception:
+        except Exception as e:
+            print(f"[issue_notice] Digital signing notice error: {e}")
             n.digital_signature_hash = hashlib.sha256(f"NOTICE-{notice_id}".encode()).hexdigest()
 
         if n.inspection:

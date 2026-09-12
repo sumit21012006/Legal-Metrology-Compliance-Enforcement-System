@@ -15,7 +15,7 @@ import 'mock_data.dart';
 
 /// In-memory simulated backend for DEMO mode.
 ///
-/// Simulates the NestJS (Member 1) + FastAPI (Member 4) behaviour with
+/// Simulates the FastAPI backend behaviour with
 /// realistic latency and stateful mutations so the complete enforcement and
 /// self-check flows can be demonstrated without any live services.
 ///

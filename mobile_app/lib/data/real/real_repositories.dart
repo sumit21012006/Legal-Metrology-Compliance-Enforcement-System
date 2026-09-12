@@ -1,13 +1,12 @@
-/// Real repository implementations backed by NestJS (Member 1).
+/// Real repository implementations backed by the unified FastAPI backend.
 ///
-/// ⚠️ ALL ROUTES BELOW ARE PROVISIONAL. The final endpoint names/paths are
-/// decided by Member 1. Only THIS file needs updating when the contract
-/// lands — no UI, provider, or mock file changes.
+/// Communicates directly with FastAPI REST endpoints defined in backend/server.py.
 ///
 /// JSON mapping helpers are written against the documented shared-entity
 /// schemas and are intentionally defensive until the real casing is known.
 library;
 
+import 'dart:io';
 import 'package:dio/dio.dart';
 
 import '../../core/errors/error_mapper.dart';
@@ -66,7 +65,7 @@ List<Map<String, dynamic>> _list(Object? data) => data is List<dynamic>
     : <Map<String, dynamic>>[];
 
 // ---------------------------------------------------------------------------
-// Auth (Keycloak via NestJS)
+// Auth (FastAPI JWT)
 // ---------------------------------------------------------------------------
 
 class RealAuthRepository implements AuthRepository {
@@ -510,8 +509,7 @@ class RealOcrRepository implements OcrRepository {
   @override
   Future<OcrResult> getOcrResult(String jobId) => getAnalysisStatus(jobId);
 
-  /// TODO(backend-integration): align field keys/casing with the final
-  /// FastAPI→NestJS passthrough schema.
+  /// JSON parsing helper for OCR results from FastAPI backend.
   OcrResult _parseOcr(Map<String, dynamic> json) => OcrResult(
         jobId: json['jobId'] as String,
         status: OcrStatus.values.firstWhere(
@@ -760,11 +758,14 @@ class RealNoticeRepository implements NoticeRepository {
   @override
   Future<Notice> signAndIssue(SignIssueRequest request) async {
     try {
-      final form = FormData.fromMap({
-        'signature': await MultipartFile.fromFile(request.signatureImagePath),
+      final formMap = <String, dynamic>{
         'signerName': request.signerName,
         if (request.remarks != null) 'remarks': request.remarks,
-      });
+      };
+      if (request.signatureImagePath.isNotEmpty && File(request.signatureImagePath).existsSync()) {
+        formMap['signature'] = await MultipartFile.fromFile(request.signatureImagePath);
+      }
+      final form = FormData.fromMap(formMap);
       final res = await _client.dio.post(
         '/notices/${request.noticeId}/issue',
         data: form,
@@ -822,6 +823,7 @@ class RealNoticeRepository implements NoticeRepository {
         businessAddress: json['businessAddress'] as String?,
         paymentStatus: (json['payment_status'] as String?) ?? (json['paymentStatus'] as String?),
         digitalSignatureHash: (json['digital_signature_hash'] as String?) ?? (json['digitalSignatureHash'] as String?),
+        docusignEnvelopeId: (json['docusign_envelope_id'] as String?) ?? (json['docusignEnvelopeId'] as String?),
         relatedNotices: related,
       );
   }

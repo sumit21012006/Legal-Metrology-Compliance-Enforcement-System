@@ -1,5 +1,5 @@
 /**
- * Complaints API — wraps NestJS /api/v1/complaints endpoints.
+ * Complaints API — wraps FastAPI /api/v1/complaints endpoints.
  *
  * Schema notes:
  * - Backend expects `description` where frontend uses `statementOfFact`
@@ -56,7 +56,7 @@ function mapCaseStatus(s: string | undefined): CaseStatus {
 }
 
 /**
- * Submit a new citizen complaint to the NestJS backend.
+ * Submit a new citizen complaint to the FastAPI backend.
  * Maps frontend field names to backend DTO.
  */
 export async function submitComplaintToBackend(dto: SubmitComplaintDto): Promise<Complaint> {

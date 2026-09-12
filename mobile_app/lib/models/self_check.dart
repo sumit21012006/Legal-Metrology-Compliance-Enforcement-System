@@ -3,7 +3,7 @@
 /// IMPORTANT PRIVACY CONTRACT:
 /// Self-check is PREVENTIVE and PRIVATE. It must NOT create an enforcement
 /// case, must NOT create an offence, and must NOT trigger offence-tier
-/// logic. Backend (Member 1) is responsible for enforcing this isolation;
+/// logic. The FastAPI backend is responsible for enforcing this isolation;
 /// the Flutter UI additionally labels every self-check surface as private.
 library;
 

@@ -1,8 +1,7 @@
 import '../models/notice.dart';
 
 /// Notice capability contract — generation through issuance.
-///
-/// Generation goes: Flutter → NestJS → FastAPI NLP (Member 4) → draft
+/// Generation goes: Flutter → FastAPI NLP/Rule Engine → draft
 /// notice. The draft is ALWAYS returned with `isAiDraft: true`; only the
 /// authorised inspector can finalise it after review/edit/signature.
 abstract class NoticeRepository {

@@ -1,10 +1,10 @@
 /// Central application configuration.
 ///
 /// IMPORTANT (SIH integration contract):
-/// - `apiBaseUrl` is the ONLY place the NestJS base URL is configured.
+/// - `apiBaseUrl` is the ONLY place the backend base URL is configured.
 /// - Endpoints are NOT hard-coded here; repositories define capability
 ///   interfaces and `RealXxxRepository` implementations map them to the
-///   final NestJS routes once Member 1 finalises the API contract.
+///   FastAPI routes.
 class AppConstants {
   AppConstants._();
 

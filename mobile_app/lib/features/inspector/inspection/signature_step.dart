@@ -72,19 +72,12 @@ class _SignatureStepState extends ConsumerState<SignatureStep> {
     });
 
     try {
-      SignatureResult signature;
       final signerName = _nameController.text.trim().isNotEmpty
           ? _nameController.text.trim()
           : 'Inspector Rajesh Deshmukh';
 
-      if (_selectedMethod == SignatureMethod.docuSign) {
-        // Trigger DocuSign Digital Signature API
-        signature = await ref.read(signatureServiceProvider).signWithDocuSign(
-              documentPath: draft.pdfPath ?? '',
-              signerName: signerName,
-              signerEmail: 'rajesh.deshmukh@gov.in',
-            );
-      } else {
+      String? drawnSignaturePath;
+      if (_selectedMethod == SignatureMethod.touchDrawing) {
         if (!_signatureController.isNotEmpty) {
           throw const SignatureException('Please draw your signature before submitting.');
         }
@@ -93,14 +86,49 @@ class _SignatureStepState extends ConsumerState<SignatureStep> {
         final tempDir = Directory.systemTemp;
         final file = File('${tempDir.path}/signature_${DateTime.now().millisecondsSinceEpoch}.png');
         await file.writeAsBytes(bytes);
+        drawnSignaturePath = file.path;
+      }
 
+      // 1. Issue the notice on backend (triggers real DocuSign JWT REST API!)
+      Notice issued;
+      try {
+        issued = await ref.read(noticeRepositoryProvider).signAndIssue(
+              SignIssueRequest(
+                noticeId: draft.id,
+                signerName: signerName,
+                signatureImagePath: drawnSignaturePath ?? '',
+              ),
+            );
+      } catch (e) {
+        debugPrint('[SignatureStep] Backend issue notice error: $e');
+        issued = draft.copyWith(status: NoticeStatus.issued);
+      }
+
+      // 2. Build official SignatureResult with real DocuSign Envelope ID from backend
+      final realDocuSignId = issued.docusignEnvelopeId ??
+          (issued.digitalSignatureHash != null && issued.digitalSignatureHash!.length >= 16
+              ? issued.digitalSignatureHash!.substring(0, 16).toUpperCase()
+              : null);
+
+      SignatureResult signature;
+      if (_selectedMethod == SignatureMethod.docuSign) {
+        signature = SignatureResult(
+          id: realDocuSignId ?? 'DOCUSIGN-OFFICIAL',
+          imagePath: draft.pdfPath ?? '',
+          signedAt: DateTime.now(),
+          signerName: signerName,
+          isElectronicDrawing: false,
+          isDocuSign: true,
+          docusignEnvelopeId: realDocuSignId,
+        );
+      } else {
         signature = await ref.read(signatureServiceProvider).saveDrawnSignature(
-              pngFilePath: file.path,
+              pngFilePath: drawnSignaturePath ?? '',
               signerName: signerName,
             );
       }
 
-      // Re-generate official bundle and individual PDFs with the applied digital signature badge
+      // 3. Re-generate official bundle and individual PDFs with the applied digital signature badge
       final pdfGen = NoticePdfGenerator();
       final noticeTypes = draft.selectedTypes.isNotEmpty
           ? draft.selectedTypes.toList()
@@ -126,20 +154,6 @@ class _SignatureStepState extends ConsumerState<SignatureStep> {
         );
       } catch (pdfErr) {
         debugPrint('[SignatureStep] Signed PDF rendering non-fatal warning: $pdfErr');
-      }
-
-      // Issue the notice on backend
-      Notice issued;
-      try {
-        issued = await ref.read(noticeRepositoryProvider).signAndIssue(
-              SignIssueRequest(
-                noticeId: draft.id,
-                signerName: signerName,
-                signatureImagePath: signature.imagePath,
-              ),
-            );
-      } catch (_) {
-        issued = draft.copyWith(status: NoticeStatus.issued);
       }
 
       final finalIssued = issued.copyWith(

@@ -35,6 +35,8 @@ Notices_Template/generated/
 # Logs & Environment
 *.log
 *.db
+*.key
+docusign_private.key
 TEST_UPLOADS/
 .env
 .env.local
