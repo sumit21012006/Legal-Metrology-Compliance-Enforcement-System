@@ -220,6 +220,49 @@
       "statutory_source": "Rule 32A Table (Item 3)"
     }
   ],
+  "rule_7_table_1": [
+    {
+      "area_range": "<= 50 cm2",
+      "min_area_cm2": 0,
+      "max_area_cm2": 50,
+      "min_height_normal_mm": 1.0,
+      "min_height_blown_molded_mm": 2.0,
+      "band_id": "band_1"
+    },
+    {
+      "area_range": "50 to 100 cm2",
+      "min_area_cm2": 50,
+      "max_area_cm2": 100,
+      "min_height_normal_mm": 1.5,
+      "min_height_blown_molded_mm": 3.0,
+      "band_id": "band_2"
+    },
+    {
+      "area_range": "100 to 500 cm2",
+      "min_area_cm2": 100,
+      "max_area_cm2": 500,
+      "min_height_normal_mm": 2.5,
+      "min_height_blown_molded_mm": 4.0,
+      "band_id": "band_3",
+      "is_default": true
+    },
+    {
+      "area_range": "500 to 2500 cm2",
+      "min_area_cm2": 500,
+      "max_area_cm2": 2500,
+      "min_height_normal_mm": 4.0,
+      "min_height_blown_molded_mm": 6.0,
+      "band_id": "band_4"
+    },
+    {
+      "area_range": "> 2500 cm2",
+      "min_area_cm2": 2500,
+      "max_area_cm2": 999999,
+      "min_height_normal_mm": 6.0,
+      "min_height_blown_molded_mm": 6.0,
+      "band_id": "band_5"
+    }
+  ],
   "rules": [
     {
       "rule_id": "LM-PC-001",

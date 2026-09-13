@@ -36,6 +36,7 @@ enum ViolationType {
   nonStandardUnits,
   missingOrigin,
   dateIssue,
+  fontSizeViolation,
   other,
 }
 
@@ -49,6 +50,7 @@ extension ViolationTypeX on ViolationType {
         ViolationType.nonStandardUnits => 'Non-standard Unit Declaration',
         ViolationType.missingOrigin => 'Country of Origin Not Declared',
         ViolationType.dateIssue => 'Date Marking Issue',
+        ViolationType.fontSizeViolation => 'Font Size / Numeral Height Non-Compliance',
         ViolationType.other => 'Other Declaration Issue',
       };
 }

@@ -29,12 +29,18 @@ class EvidenceStep extends ConsumerStatefulWidget {
 }
 
 class _EvidenceStepState extends ConsumerState<EvidenceStep> {
-  static const _guideSlots = [PackageSide.front, PackageSide.back, PackageSide.side];
+  static const _guideSlots = [
+    PackageSide.front,
+    PackageSide.back,
+    PackageSide.side,
+    PackageSide.fontRef,
+  ];
 
   Future<void> _capture(PackageSide side) async {
     final path = await CameraCaptureScreen.capture(
       context,
-      title: 'Capture ${side.label} of package',
+      title: 'Capture ${side.label}',
+      isCoinGuide: side == PackageSide.fontRef,
     );
     if (path == null) return;
     final item = EvidenceItem(
@@ -64,6 +70,7 @@ class _EvidenceStepState extends ConsumerState<EvidenceStep> {
     final path = await CameraCaptureScreen.capture(
       context,
       title: 'Retake ${item.side.label}',
+      isCoinGuide: item.side == PackageSide.fontRef,
     );
     if (path == null) return;
     final updated = item.copyWith(filePath: path, capturedAt: DateTime.now());
@@ -85,9 +92,8 @@ class _EvidenceStepState extends ConsumerState<EvidenceStep> {
             children: [
               const AiAssistanceBanner(
                 message:
-                    'Capture 2–3 clear sides of the package for better '
-                    'analysis. Front, back and side panels carry different '
-                    'legal declarations.',
+                    'Capture 2–3 clear sides of the package. For font-size compliance '
+                    '(Rule 7 Table-I), capture the Font Ref panel with a ₹10 coin placed flat next to text.',
               ),
               const SizedBox(height: AppSpacing.xl),
 
@@ -96,19 +102,21 @@ class _EvidenceStepState extends ConsumerState<EvidenceStep> {
                 title: 'Guided capture',
                 subtitle: 'Tap a panel to photograph that side',
               ),
-              Row(
+              GridView.count(
+                crossAxisCount: 2,
+                crossAxisSpacing: AppSpacing.md,
+                mainAxisSpacing: AppSpacing.md,
+                childAspectRatio: 1.08,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
                 children: [
-                  for (final side in _guideSlots) ...[
-                    Expanded(
-                      child: _GuideSlot(
-                        side: side,
-                        captured: capturedSides.contains(side),
-                        count: widget.evidence.where((e) => e.side == side).length,
-                        onTap: () => _capture(side),
-                      ),
+                  for (final side in _guideSlots)
+                    _GuideSlot(
+                      side: side,
+                      captured: capturedSides.contains(side),
+                      count: widget.evidence.where((e) => e.side == side).length,
+                      onTap: () => _capture(side),
                     ),
-                    if (side != _guideSlots.last) const SizedBox(width: AppSpacing.md),
-                  ],
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -230,7 +238,7 @@ class _GuideSlot extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
         decoration: BoxDecoration(
           color: captured ? AppColors.secondaryContainer : AppColors.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -239,39 +247,52 @@ class _GuideSlot extends StatelessWidget {
             width: captured ? 1.5 : 1,
           ),
         ),
-        child: Column(
-          children: [
-            Icon(
-              captured ? Icons.check_circle : Icons.add_a_photo_outlined,
-              size: 26,
-              color: captured ? AppColors.secondary : AppColors.textHint,
-            ),
-            const SizedBox(height: AppSpacing.sm + 2),
-            Text(
-              side.label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: captured ? AppColors.onSecondaryContainer : AppColors.textPrimary,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                captured
+                    ? Icons.check_circle
+                    : (side == PackageSide.fontRef
+                        ? Icons.toll_outlined
+                        : Icons.add_a_photo_outlined),
+                size: 24,
+                color: captured
+                    ? AppColors.secondary
+                    : (side == PackageSide.fontRef
+                        ? const Color(0xFFD97706)
+                        : AppColors.textHint),
               ),
-            ),
-            if (captured)
+              const SizedBox(height: 4),
               Text(
-                '$count photo${count > 1 ? 's' : ''}',
-                style: const TextStyle(fontSize: 11, color: AppColors.onSecondaryContainer),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text(
-                  side.guidance,
-                  textAlign: TextAlign.center,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10, color: AppColors.textHint),
+                side.label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: captured ? AppColors.onSecondaryContainer : AppColors.textPrimary,
                 ),
               ),
-          ],
+              const SizedBox(height: 2),
+              if (captured)
+                Text(
+                  '$count photo${count > 1 ? 's' : ''}',
+                  style: const TextStyle(fontSize: 11, color: AppColors.onSecondaryContainer),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    side.guidance,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10, color: AppColors.textHint),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

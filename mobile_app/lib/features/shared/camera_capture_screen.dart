@@ -20,16 +20,18 @@ class CameraCaptureScreen extends StatefulWidget {
     super.key,
     this.lensDirection = CameraLensDirection.back,
     this.title,
+    this.isCoinGuide = false,
   });
 
   final CameraLensDirection lensDirection;
   final String? title;
+  final bool isCoinGuide;
 
-  static Future<String?> capture(BuildContext context, {String? title}) {
+  static Future<String?> capture(BuildContext context, {String? title, bool isCoinGuide = false}) {
     return Navigator.of(context).push<String>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) => CameraCaptureScreen(title: title),
+        builder: (_) => CameraCaptureScreen(title: title, isCoinGuide: isCoinGuide),
       ),
     );
   }
@@ -179,10 +181,11 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen> {
                 color: Colors.white.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              child: const Text(
-                'Capture 2–3 clear sides of the package for better analysis. '
-                'Hold steady and ensure text is legible.',
-                style: TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.35),
+              child: Text(
+                widget.isCoinGuide
+                    ? 'Place ₹10 coin flat directly next to declaration text. Keep camera flat and avoid tilt.'
+                    : 'Capture 2–3 clear sides of the package for better analysis. Hold steady and ensure text is legible.',
+                style: const TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.35),
               ),
             ),
             // Viewfinder
@@ -213,6 +216,76 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen> {
                                 ),
                               ),
                             ),
+                            if (widget.isCoinGuide)
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: Center(
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Container(
+                                          width: 120,
+                                          height: 120,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: const Color(0xFFFFD700),
+                                              width: 2.5,
+                                            ),
+                                            color: const Color(0xFFFFD700).withValues(alpha: 0.12),
+                                          ),
+                                          child: const Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Text(
+                                                '₹10',
+                                                style: TextStyle(
+                                                  color: Color(0xFFFFD700),
+                                                  fontWeight: FontWeight.w900,
+                                                  fontSize: 22,
+                                                ),
+                                              ),
+                                              Text(
+                                                'COIN HERE',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 9,
+                                                  letterSpacing: 0.5,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 20),
+                                        Container(
+                                          width: 130,
+                                          height: 100,
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(10),
+                                            border: Border.all(
+                                              color: Colors.white70,
+                                              width: 1.5,
+                                            ),
+                                            color: Colors.white.withValues(alpha: 0.08),
+                                          ),
+                                          child: const Center(
+                                            child: Text(
+                                              'TEXT AREA\n(Keep Flat)',
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
             ),

@@ -281,16 +281,28 @@ Return ONLY a valid JSON object with this exact structure:
         """
         Aggregates multiple photos into a single coherent set of fields.
         Runs live RapidOCR if input contains paths to image files.
+        Retains bounding boxes for font-size calibration.
         """
         extracted_lines = []
+        image_boxes = []
         for item in image_paths_or_texts:
             if isinstance(item, str) and os.path.exists(item) and item.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')):
                 if self.rapid_ocr:
                     try:
                         result, _ = self.rapid_ocr(item)
                         if result:
+                            cur_boxes = []
                             for line in result:
                                 extracted_lines.append(line[1])
+                                cur_boxes.append({
+                                    "box": line[0],
+                                    "text": line[1],
+                                    "score": float(line[2]) if len(line) > 2 else 0.95
+                                })
+                            image_boxes.append({
+                                "image_path": item,
+                                "lines": cur_boxes
+                            })
                     except Exception as err:
                         print(f"RapidOCR warning on {item}: {err}")
                 else:
@@ -305,8 +317,13 @@ Return ONLY a valid JSON object with this exact structure:
         extracted.setdefault("category", "GENERAL")
         extracted.setdefault("legal_notes", [])
 
+        all_boxes = [b for ib in image_boxes for b in ib.get("lines", [])]
+
         return {
             "fields": extracted,
             "raw_text_preview": combined_text[:400] if len(combined_text) > 0 else "Extracted from packaging photos.",
-            "angles_processed": len(image_paths_or_texts)
+            "angles_processed": len(image_paths_or_texts),
+            "image_boxes": image_boxes,
+            "raw_boxes": all_boxes
         }
+

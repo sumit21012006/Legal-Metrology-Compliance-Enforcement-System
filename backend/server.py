@@ -40,6 +40,7 @@ from .models import (
 from .notice_service import NoticeGenerator
 from .rule_engine import LegalComplianceEngine
 from .ocr_service import MultiAngleOcrExtractor
+from .font_calibration_service import font_calibration_service, RULE_7_TABLE_I, DEFAULT_BAND
 from .integrations import (
     DigitalSignatureService,
     RazorpayPaymentService,
@@ -657,6 +658,8 @@ def map_rule_to_type(rule_id: str) -> str:
         return "consumerCareIssue"
     if "007" in r or "ORIGIN" in r:
         return "missingOrigin"
+    if "017" in r or "FONT" in r:
+        return "fontSizeViolation"
     if "QTY" in r or "003" in r:
         return "netQuantityIssue"
     return "other"
@@ -837,12 +840,16 @@ async def analyze_package_ocr(
     inspectionId: Optional[str] = Form(None),
     inspection_id: Optional[str] = Form(None),
     images: List[UploadFile] = File(None),
+    image_sides: Optional[List[str]] = Form(None),
+    pdp_band: Optional[str] = Form(None),
+    is_blown_or_molded: Optional[bool] = Form(False),
     raw_text: Optional[str] = Form(None),
     db: Session = Depends(get_db)
 ):
     """
     Submits packaging images from Flutter mobile app.
-    Runs live RapidOCR ONNX + Groq Neural Parser and legal rulebook compliance engine.
+    Runs live RapidOCR ONNX + Groq Neural Parser, legal rulebook compliance engine,
+    and ₹10 coin font-size calibration under Rule 7 Table-I.
     Saves temporary images to OS temp directory to avoid triggering uvicorn reload.
     """
     job_id = str(uuid.uuid4())
@@ -981,6 +988,62 @@ async def analyze_package_ocr(
             "detectedAt": to_iso_ist(None)
         })
 
+    # ----------------------------------------------------------------------
+    # ₹10 Coin Font-Size Calibration (Rule 7 Table-I)
+    # ----------------------------------------------------------------------
+    chosen_band = pdp_band or DEFAULT_BAND
+    font_eval = {
+        "calibrated": False,
+        "status": "not_calibrated",
+        "pdp_band": chosen_band,
+        "pdp_band_label": RULE_7_TABLE_I.get(chosen_band, {}).get("label", "100 to 500 cm²"),
+        "summary": "₹10 coin not detected; font-size calibration skipped.",
+        "is_violation": False,
+        "is_borderline": False,
+    }
+
+    best_coin = {"detected": False, "status": "not_detected"}
+    raw_boxes = ocr_result.get("raw_boxes", [])
+
+    if temp_paths:
+        font_ref_path = None
+        if image_sides and len(image_sides) == len(temp_paths):
+            for p, s in zip(temp_paths, image_sides):
+                if s and ("fontref" in s.lower() or "font_ref" in s.lower()):
+                    font_ref_path = p
+                    break
+
+        scan_order = ([font_ref_path] if font_ref_path else []) + [p for p in temp_paths if p != font_ref_path]
+
+        for p in scan_order:
+            det = font_calibration_service.detect_coin_in_image(p)
+            if det.get("detected"):
+                best_coin = det
+                break
+
+        font_eval = font_calibration_service.evaluate_compliance(
+            coin_detection=best_coin,
+            raw_boxes=raw_boxes,
+            pdp_band_key=chosen_band,
+            is_blown_or_molded=bool(is_blown_or_molded),
+        )
+
+        # If strict statutory violation (non-borderline), append Rule 7 violation
+        if font_eval.get("is_violation"):
+            flutter_violations.append({
+                "id": f"viol-{uuid.uuid4().hex[:8]}",
+                "inspectionId": target_insp_id,
+                "type": "fontSizeViolation",
+                "description": font_eval.get("summary", "Numeral/letter height is below Rule 7 Table-I statutory minimum."),
+                "severity": "medium",
+                "status": "potential",
+                "ruleSection": "Rule 7 & Table-I read with Section 36(1)",
+                "ruleTitle": "Minimum Height of Numerals and Letters",
+                "confidence": 0.96,
+                "isAiGenerated": True,
+                "detectedAt": to_iso_ist(None)
+            })
+
     job_data = {
         "jobId": job_id,
         "status": "completed",
@@ -990,6 +1053,9 @@ async def analyze_package_ocr(
         "fields": fields_list,
         "violations": flutter_violations,
         "extracted_raw": raw,
+        "font_calibration": font_eval,
+        "_coin_detection": best_coin,
+        "_raw_boxes": raw_boxes,
         "inspectionId": target_insp_id
     }
     
@@ -1001,6 +1067,33 @@ async def analyze_package_ocr(
 
     # Return full completed payload directly so client gets immediate results
     return job_data
+
+
+@app.post("/api/v1/ocr/recalibrate-font")
+def recalibrate_font_compliance(
+    job_id: str = Form(...),
+    pdp_band: str = Form(DEFAULT_BAND),
+    is_blown_or_molded: bool = Form(False)
+):
+    """
+    Allows inspector to adjust PDP Area Band or packaging type dynamically
+    and recalculates Rule 7 Table-I font-size compliance in real-time.
+    """
+    job = OCR_JOBS.get(job_id) or LATEST_OCR_CACHE.get("latest")
+    if not job:
+        raise HTTPException(status_code=404, detail="OCR Job not found")
+    
+    coin_detection = job.get("_coin_detection") or {"detected": False, "status": "not_detected"}
+    raw_boxes = job.get("_raw_boxes") or []
+    
+    new_eval = font_calibration_service.evaluate_compliance(
+        coin_detection=coin_detection,
+        raw_boxes=raw_boxes,
+        pdp_band_key=pdp_band,
+        is_blown_or_molded=is_blown_or_molded,
+    )
+    job["font_calibration"] = new_eval
+    return new_eval
 
 
 @app.get("/api/v1/ocr/jobs/{job_id}")

@@ -28,4 +28,11 @@ abstract class OcrRepository {
 
   /// Retrieves the final structured result (throws if not completed).
   Future<OcrResult> getOcrResult(String jobId);
+
+  /// Recalculates font-size compliance for a given PDP Area Band.
+  Future<FontCalibrationResult> recalibrateFontCompliance({
+    required String jobId,
+    required String pdpBand,
+    bool isBlownOrMolded = false,
+  });
 }

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 /// Side of the package captured — used for guided multi-angle capture.
-enum PackageSide { front, back, side, other }
+enum PackageSide { front, back, side, other, fontRef }
 
 extension PackageSideX on PackageSide {
   String get label => switch (this) {
@@ -9,17 +9,15 @@ extension PackageSideX on PackageSide {
         PackageSide.back => 'Back',
         PackageSide.side => 'Side',
         PackageSide.other => 'Additional',
+        PackageSide.fontRef => 'Font Ref (₹10 Coin)',
       };
 
   String get guidance => switch (this) {
-        PackageSide.front =>
-          'Centre the front panel — product name and MRP must be legible.',
-        PackageSide.back =>
-          'Capture the back panel — declarations list and net quantity.',
-        PackageSide.side =>
-          'Capture a side panel — batch and manufacturing details.',
-        PackageSide.other =>
-          'Any additional panel carrying printed declarations.',
+        PackageSide.front => 'Front panel: name & MRP',
+        PackageSide.back => 'Back panel: Net qty & info',
+        PackageSide.side => 'Side panel: Batch & dates',
+        PackageSide.other => 'Additional declarations',
+        PackageSide.fontRef => 'Place ₹10 coin next to text',
       };
 }
 

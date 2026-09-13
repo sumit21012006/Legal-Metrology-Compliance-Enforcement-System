@@ -161,6 +161,98 @@ class ExtractedField {
   }
 }
 
+/// ₹10 Coin Font-Size Calibration Result under Rule 7 Table-I.
+class FontCalibrationResult {
+  const FontCalibrationResult({
+    required this.calibrated,
+    required this.status,
+    required this.summary,
+    this.pixelsPerMm,
+    this.criticalHeightMm,
+    this.requiredHeightMm,
+    this.borderlineThresholdMm,
+    this.pdpBand = 'band_3',
+    this.pdpBandLabel = '100 to 500 cm²',
+    this.criticalText,
+    this.tiltAngleDegrees,
+    this.coinDiameterPx,
+    this.isViolation = false,
+    this.isBorderline = false,
+  });
+
+  final bool calibrated;
+  final String status;
+  final String summary;
+  final double? pixelsPerMm;
+  final double? criticalHeightMm;
+  final double? requiredHeightMm;
+  final double? borderlineThresholdMm;
+  final String pdpBand;
+  final String pdpBandLabel;
+  final String? criticalText;
+  final double? tiltAngleDegrees;
+  final double? coinDiameterPx;
+  final bool isViolation;
+  final bool isBorderline;
+
+  bool get isCompliant => status == 'compliant';
+  bool get isTiltRejected => status == 'tilt_rejected';
+  bool get isNotDetected => status == 'not_detected' || status == 'not_calibrated';
+
+  factory FontCalibrationResult.fromJson(Map<String, dynamic> json) {
+    return FontCalibrationResult(
+      calibrated: json['calibrated'] as bool? ?? false,
+      status: json['status'] as String? ?? 'not_detected',
+      summary: json['summary'] as String? ?? (json['message'] as String? ?? 'No coin calibration'),
+      pixelsPerMm: (json['pixels_per_mm'] as num?)?.toDouble(),
+      criticalHeightMm: (json['critical_height_mm'] as num?)?.toDouble(),
+      requiredHeightMm: (json['required_height_mm'] as num?)?.toDouble(),
+      borderlineThresholdMm: (json['borderline_threshold_mm'] as num?)?.toDouble(),
+      pdpBand: json['pdp_band'] as String? ?? 'band_3',
+      pdpBandLabel: json['pdp_band_label'] as String? ?? '100 to 500 cm²',
+      criticalText: json['critical_text'] as String?,
+      tiltAngleDegrees: (json['tilt_angle_degrees'] as num?)?.toDouble(),
+      coinDiameterPx: (json['coin_diameter_px'] as num?)?.toDouble(),
+      isViolation: json['is_violation'] as bool? ?? false,
+      isBorderline: json['is_borderline'] as bool? ?? false,
+    );
+  }
+
+  FontCalibrationResult copyWith({
+    bool? calibrated,
+    String? status,
+    String? summary,
+    double? pixelsPerMm,
+    double? criticalHeightMm,
+    double? requiredHeightMm,
+    double? borderlineThresholdMm,
+    String? pdpBand,
+    String? pdpBandLabel,
+    String? criticalText,
+    double? tiltAngleDegrees,
+    double? coinDiameterPx,
+    bool? isViolation,
+    bool? isBorderline,
+  }) {
+    return FontCalibrationResult(
+      calibrated: calibrated ?? this.calibrated,
+      status: status ?? this.status,
+      summary: summary ?? this.summary,
+      pixelsPerMm: pixelsPerMm ?? this.pixelsPerMm,
+      criticalHeightMm: criticalHeightMm ?? this.criticalHeightMm,
+      requiredHeightMm: requiredHeightMm ?? this.requiredHeightMm,
+      borderlineThresholdMm: borderlineThresholdMm ?? this.borderlineThresholdMm,
+      pdpBand: pdpBand ?? this.pdpBand,
+      pdpBandLabel: pdpBandLabel ?? this.pdpBandLabel,
+      criticalText: criticalText ?? this.criticalText,
+      tiltAngleDegrees: tiltAngleDegrees ?? this.tiltAngleDegrees,
+      coinDiameterPx: coinDiameterPx ?? this.coinDiameterPx,
+      isViolation: isViolation ?? this.isViolation,
+      isBorderline: isBorderline ?? this.isBorderline,
+    );
+  }
+}
+
 /// Full OCR analysis result for one package/product.
 class OcrResult {
   const OcrResult({
@@ -171,6 +263,7 @@ class OcrResult {
     this.currentStep,
     this.failureReason,
     this.rawTextPreview,
+    this.fontCalibration,
   });
 
   final String jobId;
@@ -186,6 +279,9 @@ class OcrResult {
 
   /// Optional raw OCR text for inspector reference.
   final String? rawTextPreview;
+
+  /// Font-size calibration result based on ₹10 coin reference.
+  final FontCalibrationResult? fontCalibration;
 
   bool get isCompleted => status == OcrStatus.completed;
   bool get isFailed => status == OcrStatus.failed;
@@ -229,6 +325,7 @@ class OcrResult {
     OcrPipelineStep? currentStep,
     String? failureReason,
     String? rawTextPreview,
+    FontCalibrationResult? fontCalibration,
   }) {
     return OcrResult(
       jobId: jobId ?? this.jobId,
@@ -238,6 +335,7 @@ class OcrResult {
       currentStep: currentStep ?? this.currentStep,
       failureReason: failureReason ?? this.failureReason,
       rawTextPreview: rawTextPreview ?? this.rawTextPreview,
+      fontCalibration: fontCalibration ?? this.fontCalibration,
     );
   }
 }

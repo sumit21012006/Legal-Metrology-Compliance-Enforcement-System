@@ -479,6 +479,7 @@ class RealOcrRepository implements OcrRepository {
           'images',
           await MultipartFile.fromFile(image.filePath),
         ));
+        form.fields.add(MapEntry('image_sides', image.side.name));
       }
       onStep?.call(OcrPipelineStep.processingImages);
       final res = await _client.dio.post('/ocr/analyze', data: form);
@@ -515,6 +516,24 @@ class RealOcrRepository implements OcrRepository {
   @override
   Future<OcrResult> getOcrResult(String jobId) => getAnalysisStatus(jobId);
 
+  @override
+  Future<FontCalibrationResult> recalibrateFontCompliance({
+    required String jobId,
+    required String pdpBand,
+    bool isBlownOrMolded = false,
+  }) async {
+    try {
+      final form = FormData();
+      form.fields.add(MapEntry('job_id', jobId));
+      form.fields.add(MapEntry('pdp_band', pdpBand));
+      form.fields.add(MapEntry('is_blown_or_molded', isBlownOrMolded.toString()));
+      final res = await _client.dio.post('/ocr/recalibrate-font', data: form);
+      return FontCalibrationResult.fromJson(_map(res.data));
+    } catch (e) {
+      throw mapException(e);
+    }
+  }
+
   /// JSON parsing helper for OCR results from FastAPI backend.
   OcrResult _parseOcr(Map<String, dynamic> json) => OcrResult(
         jobId: json['jobId'] as String,
@@ -531,6 +550,9 @@ class RealOcrRepository implements OcrRepository {
         ),
         failureReason: json['failureReason'] as String?,
         rawTextPreview: json['rawTextPreview'] as String?,
+        fontCalibration: json['font_calibration'] != null
+            ? FontCalibrationResult.fromJson(json['font_calibration'] as Map<String, dynamic>)
+            : null,
       );
 
   ExtractedField _parseField(Map<String, dynamic> json) => ExtractedField.fromJson(json);

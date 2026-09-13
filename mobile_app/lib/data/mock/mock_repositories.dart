@@ -10,7 +10,6 @@ import '../../models/offence_history.dart';
 import '../../models/ocr_result.dart';
 import '../../models/payment.dart';
 import '../../models/self_check.dart';
-import '../../models/signature.dart';
 import '../../models/user.dart';
 import '../../models/violation.dart';
 import '../../repositories/auth_repository.dart';
@@ -300,6 +299,24 @@ class MockOcrRepository implements OcrRepository {
 
   @override
   Future<OcrResult> getOcrResult(String jobId) => getAnalysisStatus(jobId);
+
+  @override
+  Future<FontCalibrationResult> recalibrateFontCompliance({
+    required String jobId,
+    required String pdpBand,
+    bool isBlownOrMolded = false,
+  }) async {
+    return const FontCalibrationResult(
+      calibrated: true,
+      status: 'compliant',
+      summary: 'Mock calibration: font height meets Rule 7 Table-I standards.',
+      pixelsPerMm: 10.0,
+      criticalHeightMm: 2.8,
+      requiredHeightMm: 2.5,
+      pdpBand: 'band_3',
+      pdpBandLabel: '100 to 500 cm²',
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
