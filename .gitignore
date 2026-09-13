@@ -39,6 +39,8 @@ Notices_Template/generated/
 docusign_private.key
 TEST_UPLOADS/
 scratch/
+Prototype_Video/
+*.mp4
 .env
 .env.local
 .env.development.local
