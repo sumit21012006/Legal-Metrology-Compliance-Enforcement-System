@@ -38,6 +38,7 @@ Notices_Template/generated/
 *.key
 docusign_private.key
 TEST_UPLOADS/
+scratch/
 .env
 .env.local
 .env.development.local

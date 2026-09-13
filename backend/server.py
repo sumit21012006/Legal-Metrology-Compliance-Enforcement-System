@@ -59,6 +59,13 @@ app = FastAPI(
 @app.on_event("startup")
 def on_startup():
     init_db()
+    try:
+        from backend.neo4j_service import neo4j_graph_service
+        from backend.database import SessionLocal
+        with SessionLocal() as db:
+            neo4j_graph_service.seed_demo_network(db)
+    except Exception as e:
+        logger.warning(f"Neo4j demo network startup seeding notice: {e}")
 
 # Rewrite /api/v/ and duplicate /api/v1/api/v1/ paths gracefully
 @app.middleware("http")
@@ -720,12 +727,17 @@ def format_business_json(b: BusinessModel) -> Dict[str, Any]:
     b_source = getattr(b, "source", None) or ("SELF_REGISTERED" if b.owner_user_id else "INSPECTOR_ADDED")
     lat = getattr(b, "latitude", None) or 19.0760
     lng = getattr(b, "longitude", None) or 72.8777
+    cat = getattr(b, "turnover_category", None) or "MICRO"
     return {
         "id": b.id,
         "name": b.trade_name,
         "type": b_type,
+        "category": cat,
+        "turnoverCategory": cat,
         "status": "active",
         "gstin": b.gstin,
+        "district": b.district or "Mumbai",
+        "jurisdiction": b.district or "Maharashtra",
         "location": {
             "addressLine": b.address,
             "city": b.district or "Mumbai",
@@ -1497,6 +1509,33 @@ def record_supply_chain_declaration(inspection_id: str, data: Dict[str, Any], db
     db.refresh(link)
 
     SUPPLY_CHAIN_STORE[inspection_id] = data
+
+    # Dual-write into Neo4j Graph Service (guarded non-blocking)
+    try:
+        from backend.neo4j_service import neo4j_graph_service
+        sup_id = matched_biz.id if matched_biz else f"named-{link.id}"
+        sup_name = link.named_upstream_business_name
+        sup_type = matched_biz.business_type if matched_biz else supplier_type
+        neo4j_graph_service.add_supply_edge(
+            supplier_id=sup_id,
+            supplier_name=sup_name,
+            supplier_type=sup_type,
+            buyer_id=source_biz_id or f"retail-{link.id}",
+            buyer_name=source_biz.trade_name if source_biz else "Retailer",
+            buyer_type=source_biz.business_type if source_biz else "Retailer",
+            link_id=link.id,
+            contraband=contraband,
+            status=link.status,
+            jurisdiction=link.jurisdiction,
+            supplier_gstin=matched_biz.gstin if matched_biz else supplier_gstin,
+            supplier_district=matched_biz.district if matched_biz else (supplier_address or link.jurisdiction),
+            supplier_category=getattr(matched_biz, "turnover_category", "MICRO") if matched_biz else "MICRO",
+            buyer_gstin=source_biz.gstin if source_biz else None,
+            buyer_district=source_biz.district if source_biz else "Mumbai",
+            buyer_category=getattr(source_biz, "turnover_category", "MICRO") if source_biz else "MICRO"
+        )
+    except Exception as e:
+        logger.warning(f"Neo4j dual-write non-blocking notice: {e}")
 
     return {
         "success": True,
@@ -3292,6 +3331,15 @@ def list_supply_chain_links(db: Session = Depends(get_db)):
         for l in links
     ]
 
+@app.get("/api/v1/controller/supply-chain-network")
+def get_controller_supply_chain_network(db: Session = Depends(get_db)):
+    """
+    Returns multi-hop graph representation (nodes, edges, stats, live Neo4j status)
+    for Controller interactive network visualization.
+    """
+    from backend.neo4j_service import neo4j_graph_service
+    return neo4j_graph_service.get_network_graph(db)
+
 @app.get("/api/v1/controller/inspectors")
 def list_controller_inspectors(db: Session = Depends(get_db)):
     """Returns list of active enforcement inspectors with jurisdiction details for Controller raid dispatch."""
@@ -3388,6 +3436,13 @@ def assign_supply_chain_link(link_id: str, data: Dict[str, Any], db: Session = D
     )
     db.add(audit)
     db.commit()
+
+    # Synchronize Graph Projection state
+    try:
+        from backend.neo4j_service import neo4j_graph_service
+        neo4j_graph_service.sync_from_postgres(db)
+    except Exception:
+        pass
 
     return {
         "id": link.id,

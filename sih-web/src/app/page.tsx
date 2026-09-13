@@ -8,6 +8,7 @@ import LoginPortal from '@/components/LoginPortal';
 import LeafletRadarMap from '@/components/LeafletRadarMap';
 import JurisdictionAnalyticsGraphs from '@/components/JurisdictionAnalyticsGraphs';
 import CitizenComplaintForm from '@/components/CitizenComplaintForm';
+import SupplyChainNetworkGraph from '@/components/SupplyChainNetworkGraph';
 import { useApp } from '@/context/AppContext';
 import { 
   fetchDashboardStats, 
@@ -1934,34 +1935,86 @@ export default function UnifiedPortalPage() {
 
           {/* Controller Supply Chain Tab */}
           {isController && controllerTab === 'SUPPLY_CHAIN' && (
-            <div className="bg-white border border-slate-200/80 rounded-xl p-6 space-y-4 shadow-sm max-w-7xl mx-auto">
-              <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-                <div>
-                  <h2 className="text-lg font-black text-slate-900">Supply Chain Upstream Traceback Graph</h2>
-                  <p className="text-xs text-slate-500">Automated e-Way Bill & GSTN Ingestion Rule Engine</p>
-                </div>
-                <span className="bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-bold px-3 py-1.5 rounded-lg shadow-xs flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>E-Way Bill & GSTN Surveillance Active</span>
-                </span>
-              </div>
+            <div className="space-y-6 max-w-7xl mx-auto">
+              <SupplyChainNetworkGraph
+                onAssignRaid={(linkId, upstreamName) => {
+                  const targetLink = supplyChainLinks.find(
+                    (l) => l.id === linkId || l.namedBusinessName.toLowerCase().includes(upstreamName.toLowerCase())
+                  );
+                  if (targetLink) {
+                    setSelectedRaidTarget(targetLink);
+                    setActiveModal('RAID_DISPATCH');
+                  } else {
+                    const fallbackLink = supplyChainLinks[0];
+                    if (fallbackLink) {
+                      setSelectedRaidTarget(fallbackLink);
+                      setActiveModal('RAID_DISPATCH');
+                    }
+                  }
+                }}
+              />
 
-              <div className="space-y-3">
-                {supplyChainLinks.map((l) => (
-                  <div key={l.id} className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex flex-col sm:flex-row justify-between sm:items-center gap-3">
-                    <div>
-                      <div className="text-xs font-bold text-slate-900 flex items-center space-x-2">
-                        <span>{l.sourceBusinessName}</span>
-                        <ArrowRight className="w-4 h-4 text-amber-600" />
-                        <span className="text-amber-700">{l.namedBusinessName}</span>
-                      </div>
-                      <div className="text-[11px] text-slate-500 mt-1">{l.contrabandParameter}</div>
-                    </div>
-                    <span className="bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold px-3 py-1 rounded w-fit">
-                      {l.status === 'RAID_SCHEDULED' ? 'RAID SCHEDULED' : 'PENDING ASSIGNMENT'}
-                    </span>
+              {/* Collapsible Tabular Statutory Queue */}
+              <div className="bg-white border border-slate-200/80 rounded-xl p-6 space-y-4 shadow-sm">
+                <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 className="text-base font-black text-slate-900">
+                      PostgreSQL Statutory Traceback Queue (Source of Truth)
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Direct upstream declaration records powering Controller assignment warrants
+                    </p>
                   </div>
-                ))}
+                  <span className="bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-bold px-3 py-1.5 rounded-lg shadow-xs flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>{supplyChainLinks.length} Active Records in PostgreSQL</span>
+                  </span>
+                </div>
+
+                <div className="space-y-3">
+                  {supplyChainLinks.map((l) => (
+                    <div
+                      key={l.id}
+                      className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex flex-col sm:flex-row justify-between sm:items-center gap-3 hover:bg-slate-100/70 transition-all"
+                    >
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 flex items-center space-x-2">
+                          <span className="text-slate-800">{l.sourceBusinessName}</span>
+                          <ArrowRight className="w-4 h-4 text-amber-600" />
+                          <span className="text-amber-700 font-extrabold">{l.namedBusinessName}</span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-1">{l.contrabandParameter}</div>
+                        <div className="text-[10px] text-slate-400 mt-0.5">
+                          📍 {l.jurisdiction} • Ref #{l.id}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-xs font-bold px-3 py-1 rounded w-fit border ${
+                            l.status === 'RAID_SCHEDULED'
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                              : 'bg-amber-100 text-amber-800 border-amber-300'
+                          }`}
+                        >
+                          {l.status === 'RAID_SCHEDULED'
+                            ? `RAID SCHEDULED (${l.assignedInspectorName || 'Inspector'})`
+                            : 'PENDING ASSIGNMENT'}
+                        </span>
+                        {l.status !== 'RAID_SCHEDULED' && (
+                          <button
+                            onClick={() => {
+                              setSelectedRaidTarget(l);
+                              setActiveModal('RAID_DISPATCH');
+                            }}
+                            className="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow cursor-pointer transition-all"
+                          >
+                            Assign Raid
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}

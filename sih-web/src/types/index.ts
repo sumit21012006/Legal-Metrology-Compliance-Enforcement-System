@@ -187,3 +187,65 @@ export interface DashboardStats {
     slaRatePercent: number;
   }>;
 }
+
+export interface GraphNode {
+  id: string;
+  name: string;
+  type: string;
+  gstin?: string;
+  district?: string;
+  category?: string;
+  status?: string;
+  hasActiveRaid?: boolean;
+}
+
+export interface GraphEdge {
+  id: string;
+  linkId: string;
+  source: string;
+  target: string;
+  sourceName: string;
+  targetName: string;
+  label: string;
+  contraband: string;
+  status: string;
+  jurisdiction: string;
+}
+
+export interface NetworkGraphData {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  stats: {
+    totalNodes: number;
+    totalEdges: number;
+    tierDepth: number;
+    raidTargets: number;
+    pendingWarrants: number;
+  };
+  isNeo4jConnected: boolean;
+}
+
+export interface BusinessDetail {
+  id: string;
+  name: string;
+  type: string;
+  category?: string;
+  turnoverCategory?: string;
+  status: string;
+  gstin?: string;
+  district?: string;
+  jurisdiction?: string;
+  location: {
+    addressLine: string;
+    city: string;
+    state: string;
+    pincode: string;
+    latitude?: number;
+    longitude?: number;
+  };
+  contactPhone?: string;
+  ownerName?: string;
+  source: string;
+  annualTurnover?: number;
+}
+

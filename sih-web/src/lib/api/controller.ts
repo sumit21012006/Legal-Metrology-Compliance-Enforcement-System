@@ -180,3 +180,32 @@ export async function fetchInspectors(): Promise<InspectorOption[]> {
     return [];
   }
 }
+
+/**
+ * Controller: Fetch Neo4j multi-hop supply chain network graph.
+ */
+export async function fetchSupplyChainNetwork(): Promise<import('@/types').NetworkGraphData> {
+  const data = await apiGet<import('@/types').NetworkGraphData>(
+    '/api/v1/controller/supply-chain-network'
+  );
+  return data && Array.isArray(data.nodes)
+    ? data
+    : {
+        nodes: [],
+        edges: [],
+        stats: { totalNodes: 0, totalEdges: 0, tierDepth: 0, raidTargets: 0, pendingWarrants: 0 },
+        isNeo4jConnected: false,
+      };
+}
+
+/**
+ * Fetch detailed business registration info (calls existing endpoint /api/v1/businesses/:id).
+ */
+export async function fetchBusinessDetail(businessId: string): Promise<import('@/types').BusinessDetail | null> {
+  try {
+    return await apiGet<import('@/types').BusinessDetail>(`/api/v1/businesses/${businessId}`);
+  } catch {
+    return null;
+  }
+}
+
