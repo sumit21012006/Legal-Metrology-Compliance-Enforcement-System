@@ -115,6 +115,9 @@ class AuthController extends StateNotifier<AuthState> {
     required String fullName,
     required String email,
     required String phone,
+    String? gstinLast4,
+    String? role,
+    String? location,
   }) async {
     final user = await _authRepository.registerBusinessAccount(
       username: username,
@@ -122,6 +125,9 @@ class AuthController extends StateNotifier<AuthState> {
       fullName: fullName,
       email: email,
       phone: phone,
+      gstinLast4: gstinLast4,
+      role: role,
+      location: location,
     );
     // Mock backend returns session tokens via login semantics.
     final result = await _authRepository.login(username: email, password: password);

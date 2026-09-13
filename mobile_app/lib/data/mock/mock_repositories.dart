@@ -86,6 +86,9 @@ class MockAuthRepository implements AuthRepository {
     required String fullName,
     required String email,
     required String phone,
+    String? gstinLast4,
+    String? role,
+    String? location,
   }) async {
     await _backend.delay();
     return _backend.registerBusinessAccount(
@@ -94,6 +97,9 @@ class MockAuthRepository implements AuthRepository {
       fullName: fullName,
       email: email,
       phone: phone,
+      gstinLast4: gstinLast4,
+      role: role,
+      location: location,
     );
   }
 }

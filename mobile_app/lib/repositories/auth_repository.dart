@@ -29,6 +29,9 @@ abstract class AuthRepository {
     required String fullName,
     required String email,
     required String phone,
+    String? gstinLast4,
+    String? role,
+    String? location,
   });
 }
 

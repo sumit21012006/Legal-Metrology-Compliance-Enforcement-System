@@ -1,19 +1,23 @@
 /// Business/retailer model — mirrors shared `businesses`,
 /// `business_identifiers` and `business_locations` tables.
 enum BusinessType {
+  supplier,
+  dealer,
   manufacturer,
+  retailer,
   packer,
   importer,
-  retailer,
   wholesaler,
   distributor,
   other;
 
   String get label => switch (this) {
+        BusinessType.supplier => 'Supplier',
+        BusinessType.dealer => 'Dealer',
         BusinessType.manufacturer => 'Manufacturer',
+        BusinessType.retailer => 'Retailer',
         BusinessType.packer => 'Packer',
         BusinessType.importer => 'Importer',
-        BusinessType.retailer => 'Retailer',
         BusinessType.wholesaler => 'Wholesaler',
         BusinessType.distributor => 'Distributor',
         BusinessType.other => 'Other',

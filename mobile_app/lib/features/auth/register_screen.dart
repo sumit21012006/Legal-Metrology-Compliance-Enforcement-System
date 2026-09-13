@@ -24,16 +24,39 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _phone = TextEditingController();
+  final _gstinLast4 = TextEditingController();
   final _username = TextEditingController();
   final _password = TextEditingController();
+  
+  static const _roles = ['Supplier', 'Dealer', 'Manufacturer', 'Retailer'];
+  static const _locations = [
+    'Mumbai',
+    'Pune',
+    'Nashik',
+    'Nagpur',
+    'Thane',
+    'Chhatrapati Sambhajinagar',
+  ];
+
+  String _selectedRole = 'Retailer';
+  String _selectedLocation = 'Mumbai';
   bool _isLoading = false;
   String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _gstinLast4.addListener(() {
+      setState(() {});
+    });
+  }
 
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
     _phone.dispose();
+    _gstinLast4.dispose();
     _username.dispose();
     _password.dispose();
     super.dispose();
@@ -52,6 +75,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             fullName: _name.text.trim(),
             email: _email.text.trim(),
             phone: _phone.text.trim(),
+            gstinLast4: _gstinLast4.text.trim().toUpperCase(),
+            role: _selectedRole,
+            location: _selectedLocation,
           );
     } on AppException catch (e) {
       setState(() {
@@ -168,6 +194,97 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 Text(
+                  'Business Categorization',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedRole,
+                  decoration: const InputDecoration(
+                    labelText: 'Business Role',
+                    prefixIcon: Icon(Icons.category_outlined),
+                    helperText: 'Select your commercial entity classification',
+                  ),
+                  items: _roles.map((r) => DropdownMenuItem(
+                    value: r,
+                    child: Text(r),
+                  )).toList(),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _selectedRole = val);
+                  },
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedLocation,
+                  decoration: const InputDecoration(
+                    labelText: 'Business Location (Maharashtra)',
+                    prefixIcon: Icon(Icons.location_city_outlined),
+                    helperText: 'Jurisdiction used for statutory oversight',
+                  ),
+                  items: _locations.map((loc) => DropdownMenuItem(
+                    value: loc,
+                    child: Text(loc),
+                  )).toList(),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _selectedLocation = val);
+                  },
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                TextFormField(
+                  controller: _gstinLast4,
+                  maxLength: 4,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(
+                    labelText: 'GSTIN (Last 4 characters)',
+                    prefixIcon: Icon(Icons.badge_outlined),
+                    helperText: 'Enter last 4 characters of your GSTIN (e.g. 1Z5A)',
+                    counterText: '',
+                  ),
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Enter the last 4 characters of your GSTIN';
+                    }
+                    if (v.trim().length != 4) {
+                      return 'Must be exactly 4 characters';
+                    }
+                    if (!RegExp(r'^[a-zA-Z0-9]{4}$').hasMatch(v.trim())) {
+                      return 'Alphanumeric characters only';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceVariant,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    border: Border.all(color: AppColors.outlineVariant.withValues(alpha: 0.5)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.verified_outlined, size: 16, color: AppColors.primary),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          'GSTIN: 27 ••••••••• ${_gstinLast4.text.trim().isEmpty ? "____" : _gstinLast4.text.trim().toUpperCase()} (Maharashtra)',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.5,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                Text(
                   'Sign-in credentials',
                   style: TextStyle(
                     fontSize: 15,
@@ -236,10 +353,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 const Text(
-                  'After creating your account you will register your '
-                  'business details (name, GSTIN, address) from the '
-                  'business dashboard. GSTIN verification is completed by '
-                  'the department backend.',
+                  'Your 15-character GSTIN will be synthesized using the official '
+                  'Maharashtra state code (27) with your entered characters, '
+                  'and registered under your chosen district jurisdiction.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12.5,

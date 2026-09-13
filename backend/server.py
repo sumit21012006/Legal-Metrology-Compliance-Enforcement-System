@@ -1,4 +1,6 @@
 import re
+import random
+import string
 import tempfile
 import os
 import uuid
@@ -480,11 +482,49 @@ def auth_logout(request: Request):
     return {"success": True, "message": "Logged out successfully"}
 
 
+VALID_BUSINESS_ROLES = {"Supplier", "Dealer", "Manufacturer", "Retailer"}
+VALID_MAHARASHTRA_DISTRICTS = [
+    "Mumbai",
+    "Pune",
+    "Nashik",
+    "Nagpur",
+    "Thane",
+    "Chhatrapati Sambhajinagar"
+]
+
+def generate_gstin(state_code: str = "27", last_4: Optional[str] = None) -> str:
+    cleaned = re.sub(r'[^A-Za-z0-9]', '', str(last_4 or "")).upper()
+    if len(cleaned) < 4:
+        cleaned = (cleaned + "1Z5A")[:4]
+    elif len(cleaned) > 4:
+        cleaned = cleaned[-4:]
+    pan_prefix = "".join(random.choices(string.ascii_uppercase, k=5))
+    pan_digits = f"{random.randint(1000, 9999)}"
+    return f"{state_code}{pan_prefix}{pan_digits}{cleaned}"
+
+def normalize_business_role(role_val: Optional[str]) -> str:
+    if not role_val:
+        return "Retailer"
+    r = role_val.strip().lower()
+    for valid in VALID_BUSINESS_ROLES:
+        if valid.lower() == r:
+            return valid
+    return "Retailer"
+
+def normalize_business_district(district_val: Optional[str]) -> str:
+    if not district_val:
+        return "Mumbai"
+    d = district_val.strip().lower()
+    for valid in VALID_MAHARASHTRA_DISTRICTS:
+        if valid.lower() == d or valid.lower() in d or d in valid.lower():
+            return valid
+    return district_val.strip()
+
 @app.post("/api/v1/auth/register")
 def auth_register(data: Dict[str, Any], db: Session = Depends(get_db)):
-    role = (data.get("role") or "CITIZEN").strip().upper()
-    user_id = f"usr-{role.lower()[:4]}-{uuid.uuid4().hex[:6]}"
-    clean_name = data.get("name") or data.get("fullName") or "Registered User"
+    role = (data.get("role") or "CITIZEN").upper()
+    clean_name = data.get("fullName") or data.get("name") or "Registered Citizen"
+    user_id = f"usr-{uuid.uuid4().hex[:6]}"
     clean_email = (data.get("email") or f"{user_id}@portal.gov.in").strip().lower()
     clean_phone = data.get("phone") or data.get("mobile") or "+91 9800000000"
     biz_id = None
@@ -503,13 +543,17 @@ def auth_register(data: Dict[str, Any], db: Session = Depends(get_db)):
 
     if role == "BUSINESS":
         biz_id = f"biz-{uuid.uuid4().hex[:6]}"
-        gstin = data.get("gstin") or f"27AAAA{uuid.uuid4().hex[:4].upper()}1Z5"
+        b_role = normalize_business_role(data.get("role") or data.get("business_type"))
+        district = normalize_business_district(data.get("location") or data.get("district"))
+        raw_last_4 = data.get("gstin_last_4") or data.get("gst_last_4") or data.get("gstin")
+        gstin = generate_gstin("27", raw_last_4)
         biz = BusinessModel(
             id=biz_id,
             gstin=gstin,
             trade_name=clean_name,
-            address=data.get("address") or f"Commercial Unit, Maharashtra (Contact: {clean_email})",
-            district="Mumbai",
+            address=data.get("address") or f"Commercial Unit, {district} (Contact: {clean_email})",
+            district=district,
+            business_type=b_role,
             turnover_category="MICRO",
             owner_user_id=db_user.id
         )
@@ -554,8 +598,11 @@ def auth_register_business(data: Dict[str, Any], db: Session = Depends(get_db)):
     clean_phone = data.get("phone") or "9800000000"
     biz_id = f"biz-{uuid.uuid4().hex[:6]}"
     user_id = f"usr-biz-{uuid.uuid4().hex[:6]}"
-    gstin = data.get("gstin") or f"27AAAA{uuid.uuid4().hex[:4].upper()}1Z5"
-    district = data.get("district") or "Mumbai"
+
+    role = normalize_business_role(data.get("role") or data.get("business_type"))
+    district = normalize_business_district(data.get("location") or data.get("district"))
+    raw_last_4 = data.get("gstin_last_4") or data.get("gst_last_4") or data.get("gstin")
+    gstin = generate_gstin("27", raw_last_4)
 
     # 1. Insert into users table
     user = UserModel(
@@ -576,6 +623,7 @@ def auth_register_business(data: Dict[str, Any], db: Session = Depends(get_db)):
         trade_name=clean_name,
         address=data.get("address") or f"Commercial Premises, {district} (Contact: {clean_email})",
         district=district,
+        business_type=role,
         turnover_category="MICRO",
         owner_user_id=user.id
     )
@@ -589,7 +637,10 @@ def auth_register_business(data: Dict[str, Any], db: Session = Depends(get_db)):
         "role": "business",
         "email": clean_email,
         "phone": clean_phone,
-        "businessId": biz_id
+        "businessId": biz_id,
+        "gstin": gstin,
+        "businessType": role,
+        "district": district
     }
 
 
@@ -3171,8 +3222,28 @@ def assign_supply_chain_link(link_id: str, data: Dict[str, Any], db: Session = D
     if not link:
         raise HTTPException(status_code=404, detail="Supply chain link not found")
 
-    inspector_id = data.get("inspectorId") or "usr-insp-001"
+    inspector_id = data.get("inspectorId")
+    if (not inspector_id or inspector_id == "auto") and link.jurisdiction:
+        jur = link.jurisdiction.strip().lower()
+        jur_prefix = jur.split()[0] if jur else ""
+        matched_insp = db.query(UserModel).filter(
+            UserModel.role.ilike("%INSPECTOR%"),
+            or_(
+                func.lower(UserModel.jurisdiction).contains(jur),
+                func.lower(UserModel.district).contains(jur),
+                func.lower(UserModel.jurisdiction).contains(jur_prefix),
+                func.lower(UserModel.district).contains(jur_prefix)
+            )
+        ).first()
+        if matched_insp:
+            inspector_id = matched_insp.id
+
+    if not inspector_id:
+        inspector_id = "usr-insp-sumit"
+
     inspector = db.query(UserModel).filter(UserModel.id == inspector_id).first()
+    if not inspector:
+        inspector = db.query(UserModel).filter(UserModel.role.ilike("%INSPECTOR%")).first()
     if not inspector:
         raise HTTPException(status_code=404, detail=f"Inspector '{inspector_id}' not found in user registry")
     insp_name = inspector.name

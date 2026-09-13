@@ -1262,7 +1262,12 @@ export default function UnifiedPortalPage() {
                               <span className="text-[10px] text-slate-500 block">{link.sourceAddress}</span>
                             </div>
                             <div className="border-t sm:border-t-0 sm:border-l border-slate-100 pt-2 sm:pt-0 sm:pl-3">
-                              <span className="text-[10px] text-amber-700 font-bold block uppercase">Identified Upstream Manufacturer</span>
+                              <div className="flex items-center justify-between mb-0.5">
+                                <span className="text-[10px] text-amber-700 font-bold block uppercase">Identified Upstream Entity</span>
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                                  📍 {link.jurisdiction || 'Maharashtra'}
+                                </span>
+                              </div>
                               <span className="font-black text-slate-900">{link.namedBusinessName}</span>
                               <span className="text-[10px] text-slate-500 block">{link.namedBusinessAddress}</span>
                             </div>
@@ -1300,6 +1305,15 @@ export default function UnifiedPortalPage() {
                                 <button 
                                   onClick={() => {
                                     setSelectedRaidTarget(link);
+                                    const targetJur = (link.jurisdiction || '').toLowerCase();
+                                    const matched = inspectors.find(insp => 
+                                      insp.jurisdiction.toLowerCase().includes(targetJur) ||
+                                      insp.district.toLowerCase().includes(targetJur) ||
+                                      (targetJur && (insp.jurisdiction.toLowerCase().includes(targetJur.split(' ')[0]) || insp.district.toLowerCase().includes(targetJur.split(' ')[0])))
+                                    );
+                                    if (matched) {
+                                      setSelectedInspector(matched.id);
+                                    }
                                     setActiveModal('RAID_DISPATCH');
                                   }}
                                   className="bg-rose-700 hover:bg-rose-800 text-white font-black text-xs px-4 py-2 rounded-lg shadow transition-all flex items-center justify-center space-x-1.5 cursor-pointer"
@@ -2056,24 +2070,52 @@ export default function UnifiedPortalPage() {
               </button>
             </div>
 
-            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1">
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1.5">
               <div><strong className="text-slate-900">Target Facility:</strong> {selectedRaidTarget?.namedBusinessName || 'Bhoomi Agro Packagers & Mills Pvt Ltd'}</div>
-              <div><strong className="text-slate-900">Location:</strong> {selectedRaidTarget?.namedBusinessAddress || 'Plot C-14, MIDC Taloja, Raigad Dist.'}</div>
+              <div><strong className="text-slate-900">Address:</strong> {selectedRaidTarget?.namedBusinessAddress || 'Plot C-14, MIDC Taloja, Raigad Dist.'}</div>
+              <div className="flex items-center space-x-2">
+                <strong className="text-slate-900">Target Jurisdiction:</strong>
+                <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                  📍 {selectedRaidTarget?.jurisdiction || 'Maharashtra'}
+                </span>
+              </div>
               <div><strong className="text-rose-600">Offence:</strong> {selectedRaidTarget?.contrabandParameter || 'Mustard Oil 1L Net Qty Shortfall (12.4% deficit)'}</div>
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700">Select Assignee Inspector / Flying Squad</label>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-700">Select Assignee Inspector / Flying Squad</label>
+                {(() => {
+                  const targetJur = (selectedRaidTarget?.jurisdiction || '').toLowerCase();
+                  const currentInsp = inspectors.find(i => i.id === selectedInspector);
+                  const isMatch = currentInsp && (
+                    currentInsp.jurisdiction.toLowerCase().includes(targetJur) ||
+                    currentInsp.district.toLowerCase().includes(targetJur) ||
+                    (targetJur && (currentInsp.jurisdiction.toLowerCase().includes(targetJur.split(' ')[0]) || currentInsp.district.toLowerCase().includes(targetJur.split(' ')[0])))
+                  );
+                  return isMatch ? (
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded flex items-center gap-1">
+                      ✓ Jurisdiction Matched
+                    </span>
+                  ) : null;
+                })()}
+              </div>
               <select 
                 value={selectedInspector}
                 onChange={(e) => setSelectedInspector(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs font-semibold text-slate-800"
               >
-                {inspectors.map((insp) => (
-                  <option key={insp.id} value={insp.id}>
-                    {insp.name} — {insp.jurisdiction} ({insp.email})
-                  </option>
-                ))}
+                {inspectors.map((insp) => {
+                  const targetJur = (selectedRaidTarget?.jurisdiction || '').toLowerCase();
+                  const isMatch = insp.jurisdiction.toLowerCase().includes(targetJur) ||
+                    insp.district.toLowerCase().includes(targetJur) ||
+                    (targetJur && (insp.jurisdiction.toLowerCase().includes(targetJur.split(' ')[0]) || insp.district.toLowerCase().includes(targetJur.split(' ')[0])));
+                  return (
+                    <option key={insp.id} value={insp.id}>
+                      {insp.name} — {insp.jurisdiction} {isMatch ? '★ (Jurisdiction Match)' : ''}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 

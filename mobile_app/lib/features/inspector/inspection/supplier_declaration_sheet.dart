@@ -50,7 +50,7 @@ class _SupplierDeclarationSheetState
   Timer? _debounceTimer;
 
   static const _types = [
-    'Manufacturer', 'Packer', 'Importer', 'Wholesaler', 'Distributor', 'Retailer',
+    'Supplier', 'Dealer', 'Manufacturer', 'Retailer', 'Packer', 'Importer', 'Wholesaler', 'Distributor',
   ];
 
   @override

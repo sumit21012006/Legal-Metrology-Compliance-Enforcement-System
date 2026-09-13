@@ -139,6 +139,9 @@ class RealAuthRepository implements AuthRepository {
     required String fullName,
     required String email,
     required String phone,
+    String? gstinLast4,
+    String? role,
+    String? location,
   }) async {
     try {
       final res = await _client.dio.post('/auth/register/business', data: {
@@ -147,6 +150,9 @@ class RealAuthRepository implements AuthRepository {
         'fullName': fullName,
         'email': email,
         'phone': phone,
+        if (gstinLast4 != null && gstinLast4.isNotEmpty) 'gstin_last_4': gstinLast4,
+        if (role != null && role.isNotEmpty) 'role': role,
+        if (location != null && location.isNotEmpty) 'location': location,
       });
       return User.fromJson(_map(res.data));
     } catch (e) {

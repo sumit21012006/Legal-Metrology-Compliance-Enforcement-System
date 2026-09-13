@@ -165,6 +165,9 @@ class MockBackend {
     required String fullName,
     required String email,
     required String phone,
+    String? gstinLast4,
+    String? role,
+    String? location,
   }) {
     final exists = _users.values.any(
       (u) => (u.email ?? '').toLowerCase() == email.trim().toLowerCase(),
@@ -181,6 +184,7 @@ class MockBackend {
       role: UserRole.business, // ALWAYS business — inspectors are provisioned.
       email: email,
       phone: phone,
+      jurisdiction: location ?? 'Mumbai',
     );
     _users[id] = user;
     _passwords[id] = password;
