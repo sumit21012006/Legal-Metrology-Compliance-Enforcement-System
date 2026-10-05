@@ -229,12 +229,12 @@ class _ViolationsStepState extends ConsumerState<ViolationsStep> {
                         const AiAssistanceBanner(),
                         const SizedBox(height: AppSpacing.lg),
                         // Summary chips
-                        Row(
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.xs,
                           children: [
                             StatusChip(label: '$potential potential', color: AppColors.warning),
-                            const SizedBox(width: AppSpacing.sm),
                             StatusChip(label: '$confirmed confirmed', color: AppColors.success),
-                            const SizedBox(width: AppSpacing.sm),
                             StatusChip(label: '$rejected rejected', color: AppColors.textHint),
                           ],
                         ),
