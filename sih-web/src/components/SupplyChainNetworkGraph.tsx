@@ -166,15 +166,76 @@ export default function SupplyChainNetworkGraph({ onAssignRaid }: Props) {
       setSimLinks([...links]);
     });
 
-    // Run 150 ticks
+    // Run 150 ticks to let the graph layout stabilize
     for (let i = 0; i < 150; ++i) simulation.tick();
     setSimNodes([...nodes]);
     setSimLinks([...links]);
 
+    // Automatically fit and center graph once dimensions are available
+    const fitTimer = setTimeout(() => {
+      fitView(nodes);
+    }, 60);
+
     return () => {
+      clearTimeout(fitTimer);
       simulation.stop();
     };
   }, [data]);
+
+  // Fit & center all nodes inside the visible SVG canvas
+  const fitView = (nodesToFit?: SimNode[]) => {
+    const list = nodesToFit || simNodes;
+    if (!list || list.length === 0) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    let validCount = 0;
+
+    list.forEach((n) => {
+      if (n.x != null && !isNaN(n.x)) {
+        minX = Math.min(minX, n.x);
+        maxX = Math.max(maxX, n.x);
+        validCount++;
+      }
+      if (n.y != null && !isNaN(n.y)) {
+        minY = Math.min(minY, n.y);
+        maxY = Math.max(maxY, n.y);
+      }
+    });
+
+    if (validCount === 0) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+
+    const svg = svgRef.current;
+    const cw = svg?.clientWidth || 960;
+    const ch = svg?.clientHeight || 620;
+
+    // Node labels & circles take ~200px width and ~160px height
+    const graphWidth = Math.max(maxX - minX + 240, 260);
+    const graphHeight = Math.max(maxY - minY + 200, 220);
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+
+    const fitZoom = Math.min(
+      Math.max(Math.min((cw - 80) / graphWidth, (ch - 80) / graphHeight), 0.45),
+      1.15
+    );
+
+    const panX = cw / 2 - cx * fitZoom;
+    const panY = ch / 2 - cy * fitZoom;
+
+    setZoom(Number(fitZoom.toFixed(2)));
+    setPan({ x: Math.round(panX), y: Math.round(panY) });
+  };
 
   // Node Color & Icon Mapping
   const getNodeVisuals = (type?: string) => {
@@ -256,40 +317,63 @@ export default function SupplyChainNetworkGraph({ onAssignRaid }: Props) {
   }, [data, searchQuery, filterRole]);
 
   // Zoom / Pan handlers
-  const handleZoomIn = () => setZoom((z) => Math.min(z + 0.2, 2.5));
-  const handleZoomOut = () => setZoom((z) => Math.max(z - 0.2, 0.4));
+  const handleZoomIn = () => setZoom((z) => Math.min(Number((z + 0.15).toFixed(2)), 2.5));
+  const handleZoomOut = () => setZoom((z) => Math.max(Number((z - 0.15).toFixed(2)), 0.35));
   const handleResetZoom = () => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    fitView();
   };
 
+  // Wheel zoom
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
+    setZoom((z) => Math.min(Math.max(Number((z * zoomFactor).toFixed(2)), 0.35), 2.5));
+  };
+
+  // Mouse pan initiation on canvas
   const handleMouseDownCanvas = (e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).tagName === 'svg') {
-      setIsDraggingCanvas(true);
-      setDragStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
-    }
+    // Only primary button clicks
+    if (e.button !== 0) return;
+    setIsDraggingCanvas(true);
+    setDragStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
   };
 
-  const handleMouseMoveCanvas = (e: React.MouseEvent) => {
-    if (isDraggingCanvas) {
-      setPan({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y });
-    }
-    if (draggedNode) {
-      const svg = svgRef.current;
-      if (!svg) return;
-      const rect = svg.getBoundingClientRect();
-      const mouseX = (e.clientX - rect.left - pan.x) / zoom;
-      const mouseY = (e.clientY - rect.top - pan.y) / zoom;
-      draggedNode.x = mouseX;
-      draggedNode.y = mouseY;
-      setSimNodes([...simNodes]);
-    }
-  };
+  // Window-level listeners for uninterrupted mouse pan and node drag
+  useEffect(() => {
+    if (!isDraggingCanvas && !draggedNode) return;
 
-  const handleMouseUpCanvas = () => {
-    setIsDraggingCanvas(false);
-    setDraggedNode(null);
-  };
+    const handleWindowMouseMove = (e: MouseEvent) => {
+      if (isDraggingCanvas) {
+        setPan({
+          x: Math.round(e.clientX - dragStart.x),
+          y: Math.round(e.clientY - dragStart.y),
+        });
+      } else if (draggedNode) {
+        const svg = svgRef.current;
+        if (!svg) return;
+        const rect = svg.getBoundingClientRect();
+        const mouseX = (e.clientX - rect.left - pan.x) / zoom;
+        const mouseY = (e.clientY - rect.top - pan.y) / zoom;
+        draggedNode.x = mouseX;
+        draggedNode.y = mouseY;
+        setSimNodes((prev) => [...prev]);
+        setSimLinks((prev) => [...prev]);
+      }
+    };
+
+    const handleWindowMouseUp = () => {
+      setIsDraggingCanvas(false);
+      setDraggedNode(null);
+    };
+
+    window.addEventListener('mousemove', handleWindowMouseMove);
+    window.addEventListener('mouseup', handleWindowMouseUp);
+
+    return () => {
+      window.removeEventListener('mousemove', handleWindowMouseMove);
+      window.removeEventListener('mouseup', handleWindowMouseUp);
+    };
+  }, [isDraggingCanvas, draggedNode, dragStart, pan.x, pan.y, zoom]);
 
   return (
     <div className="bg-white border border-slate-200/90 rounded-2xl shadow-sm overflow-hidden flex flex-col font-sans">
@@ -418,7 +502,7 @@ export default function SupplyChainNetworkGraph({ onAssignRaid }: Props) {
           </button>
           <button
             onClick={handleResetZoom}
-            title="Reset Canvas View"
+            title="Auto-Fit & Center Graph in View"
             className="p-1.5 hover:bg-white rounded text-slate-600 hover:text-slate-900 transition-all cursor-pointer"
           >
             <Maximize2 className="w-4 h-4" />
@@ -431,13 +515,18 @@ export default function SupplyChainNetworkGraph({ onAssignRaid }: Props) {
 
       {/* Main Canvas & Slide-out Drawer */}
       <div className="relative h-[620px] bg-slate-900 overflow-hidden select-none">
+        {/* Subtle Canvas Interaction Guide */}
+        <div className="absolute bottom-3 left-3 bg-slate-950/85 backdrop-blur-md border border-slate-800 text-[11px] text-slate-300 px-3 py-1.5 rounded-lg flex items-center gap-2 pointer-events-none z-10 shadow-lg">
+          <span className="text-amber-400 font-semibold">🖱️ Interactive:</span>
+          <span>Click & drag to pan • Scroll to zoom • Drag nodes</span>
+        </div>
+
         {/* Graph Background Grid */}
         <svg
           ref={svgRef}
-          className="w-full h-full cursor-grab active:cursor-grabbing"
+          className="w-full h-full cursor-grab active:cursor-grabbing select-none"
           onMouseDown={handleMouseDownCanvas}
-          onMouseMove={handleMouseMoveCanvas}
-          onMouseUp={handleMouseUpCanvas}
+          onWheel={handleWheel}
         >
           <defs>
             {/* Grid Pattern */}
